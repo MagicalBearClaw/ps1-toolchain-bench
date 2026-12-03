@@ -26,23 +26,30 @@ GCC_ARCHFLAGS = ["-march=mips1", "-mabi=32", "-EL", "-fno-pic", "-mno-shared", "
 # The psx triple's driver defaults cover the same ground (MIC-15).
 CLANG_TARGET = ["--target=mipsel-sony-psx"]
 
-# Loaded sections that describe the object rather than hold program content.
-# The linker scripts discard .MIPS.abiflags; .reginfo is MIC-27's to settle.
-METADATA_SECTIONS = {".reginfo", ".MIPS.abiflags"}
+# .reginfo is listed whether or not it is loaded: gas for embedded ELF does not
+# load it, and a loaded one takes space in RAM. Its bytes are register masks
+# that nothing on the PS1 reads, and gas and clang fill them differently, so
+# only its flags, alignment and size are compared.
+UNLOADED_COMPARED = {".reginfo"}
+# Loaded, but describes the object; the linker scripts discard it.
+SKIPPED = {".MIPS.abiflags"}
+
+
+def _compared(sec) -> bool:
+    return bool(sec.flags & SHF_ALLOC or sec.name in UNLOADED_COMPARED) and sec.name not in SKIPPED
 
 
 def section_table(obj: Path) -> list[str]:
-    """One row per loaded section with contents: name, flags, alignment, size.
-
-    Empty sections are left out. LLVM's MIPS streamer raises .text, .data and
-    .bss to 16-byte alignment and gas does not, which only changes a link when
-    the section holds something.
-    """
+    """One row per compared section, empty ones included: name, flags
+    ("-" if not loaded), alignment, size."""
     rows = []
     for sec in read_sections(obj):
-        if not sec.flags & SHF_ALLOC or sec.size == 0 or sec.name in METADATA_SECTIONS:
+        if not _compared(sec):
             continue
-        flags = "A" + ("W" if sec.flags & SHF_WRITE else "") + ("X" if sec.flags & SHF_EXECINSTR else "")
+        if sec.flags & SHF_ALLOC:
+            flags = "A" + ("W" if sec.flags & SHF_WRITE else "") + ("X" if sec.flags & SHF_EXECINSTR else "")
+        else:
+            flags = "-"
         rows.append((sec.name, flags, f"align {sec.align}", f"size {sec.size}"))
     rows.sort()
     widths = [max(len(r[i]) for r in rows) for i in range(3)] if rows else []
@@ -93,8 +100,8 @@ def listing(tools: Tools, obj: Path) -> str:
     # -z: objdump otherwise folds runs of zero words (nops) into "...".
     parts.append(normalize_objdump(_run([objdump, "-d", "-r", "-z", str(obj)])))
     for sec in read_sections(obj):
-        if (sec.flags & SHF_ALLOC and not sec.flags & SHF_EXECINSTR and sec.type != SHT_NOBITS
-                and sec.size and sec.name not in METADATA_SECTIONS):
+        if (sec.flags & SHF_ALLOC and _compared(sec) and not sec.flags & SHF_EXECINSTR
+                and sec.type != SHT_NOBITS and sec.size):
             parts.append("\n" + normalize_objdump(_run([objdump, "-s", "-r", "-j", sec.name, str(obj)])))
     parts.append("\nSymbols:\n" + "".join(sorted(_run([nm, str(obj)]).splitlines(keepends=True),
                                                  key=lambda l: l.split()[-1])))

@@ -38,10 +38,12 @@ This assembles every `.s` file here with GCC (gas) and with clang's integrated a
 
 It prints SAME or DIFF for each file and exits with 1 on any difference. The side-by-side listings go to `build/runtime/`.
 
-Two kinds of difference are not counted:
+Empty sections and `.reginfo` are listed too. Whether `.reginfo` is loaded and how `.text`, `.data` and `.bss` are aligned change where things land in a link (MIC-134).
 
-- **Empty sections.** LLVM's MIPS streamer gives `.text`, `.data` and `.bss` 16-byte alignment even when they are empty, and gas does not.
-- **`.reginfo` and `.MIPS.abiflags`.** These describe the object and hold no program code or data.
+Two things are not compared:
+
+- **The bytes of `.reginfo`.** They are register-use masks, and nothing on the PS1 reads them. clang counts `$zero` and gas does not. gas also counts `$gp` when an address load could have been `$gp`-relative under its default `-G 8`, even though the code it emits does not use `$gp`.
+- **`.MIPS.abiflags`.** It describes the object, and the linker scripts discard it.
 
 How lld lays these files out next to GNU ld is MIC-27.
 
