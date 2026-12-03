@@ -25,20 +25,26 @@ class SectionTableTest(unittest.TestCase):
                                 ".rodata  A   align 4   size 16",
                                 ".start   AX  align 4   size 100"])
 
-    def test_skips_empty_sections(self):
-        # LLVM's MIPS streamer gives .text, .data and .bss 16-byte alignment;
-        # gas does not. That only matters when they have contents.
+    def test_lists_empty_sections(self):
+        # gas always emits .text, .data and .bss; their alignment still
+        # matters to a link when they are empty.
         rows = table([
-            (".text", SHT_PROGBITS, SHF_ALLOC | SHF_EXECINSTR, b"", 16),
-            (".bss", SHT_NOBITS, SHF_ALLOC | SHF_WRITE, 0, 16),
-            (".start", SHT_PROGBITS, SHF_ALLOC | SHF_EXECINSTR, bytes(4), 4),
+            (".text", SHT_PROGBITS, SHF_ALLOC | SHF_EXECINSTR, b"", 4),
+            (".bss", SHT_NOBITS, SHF_ALLOC | SHF_WRITE, 0, 1),
         ])
-        self.assertEqual(rows, [".start  AX  align 4  size 4"])
+        self.assertEqual(rows, [".bss   AW  align 1  size 0",
+                                ".text  AX  align 4  size 0"])
 
-    def test_skips_unloaded_and_mips_metadata_sections(self):
+    def test_lists_reginfo_loaded_or_not(self):
+        # Whether .reginfo is loaded decides whether it takes space in RAM.
+        unloaded = table([(".reginfo", SHT_PROGBITS, 0, bytes(24), 4)])
+        loaded = table([(".reginfo", SHT_PROGBITS, SHF_ALLOC, bytes(24), 4)])
+        self.assertEqual(unloaded, [".reginfo  -  align 4  size 24"])
+        self.assertEqual(loaded, [".reginfo  A  align 4  size 24"])
+
+    def test_skips_other_unloaded_sections_and_abiflags(self):
         rows = table([
             (".comment", SHT_PROGBITS, 0, bytes(10)),
-            (".reginfo", SHT_PROGBITS, SHF_ALLOC, bytes(24)),
             (".MIPS.abiflags", SHT_PROGBITS, SHF_ALLOC, bytes(24)),
             (".start", SHT_PROGBITS, SHF_ALLOC | SHF_EXECINSTR, bytes(4)),
         ])
