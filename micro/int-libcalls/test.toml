@@ -1,0 +1,3 @@
+# 64-bit multiply, divide and shift, and the bit-counting libcalls (__divdi3,
+# __umoddi3, __clzsi2, ...). expected.txt is the output with GCC's libgcc; gcc-rt
+# runs the same objects with compiler-rt (MIC-30).

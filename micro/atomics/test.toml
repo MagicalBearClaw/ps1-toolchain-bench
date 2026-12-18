@@ -1,0 +1,6 @@
+# The PS1 atomics in compiler-rt (MIC-30): __atomic_* and __sync_* libcalls
+# that mask interrupts. libgcc has none, so the gcc variant cannot link; gcc-rt
+# runs GCC's code against compiler-rt. The program checks itself and exits
+# with the number of failures.
+toolchains = ["gcc-rt", "clang"]
+timeout = 120

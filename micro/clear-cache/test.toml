@@ -1,0 +1,3 @@
+# compiler-rt's __clear_cache calls BIOS FlushCache (MIC-30). libgcc's version
+# for this target is an empty function, so the gcc variant is not a reference.
+toolchains = ["gcc-rt", "clang"]

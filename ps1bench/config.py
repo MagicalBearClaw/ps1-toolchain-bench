@@ -6,6 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TIERS = ("micro", "suites", "examples", "hazard")
+TOOLCHAINS = ("gcc", "gcc-rt", "clang")
+PSX_TRIPLE = "mipsel-sony-psx"
 DEFAULT_THRESHOLD_PCT = 5.0
 DEFAULT_OPTS = ("-Os", "-O2")
 
@@ -21,6 +23,15 @@ class Tools:
     bios: Path
     clang_bin: Path | None
 
+    @property
+    def clang_builtins(self) -> Path | None:
+        """The fork's compiler-rt builtins for psx (`ninja builtins`), if built."""
+        if self.clang_bin is None:
+            return None
+        found = sorted((self.clang_bin.parent / "lib" / "clang").glob(
+            f"*/lib/{PSX_TRIPLE}/libclang_rt.builtins.a"))
+        return found[-1] if found else None
+
 
 @dataclass
 class TestSpec:
@@ -31,6 +42,7 @@ class TestSpec:
     exit_code: int
     timeout: float
     thresholds: dict[str, float]
+    toolchains: tuple[str, ...] = TOOLCHAINS
     expected_stdout: str | None = field(default=None, repr=False)
 
 
@@ -61,6 +73,8 @@ def load_test(test_dir: Path) -> TestSpec:
               sources, which must define _start (default "nugget")
     exit_code value the program passes to pcsx_exit() (default 0)
     timeout   seconds of emulator wall time (default 60)
+    toolchains  the toolchains to build with, from "gcc", "gcc-rt" and
+              "clang" (default all three)
     [thresholds]  text / data / cycles growth allowed against GCC, in
               percent (default 5 each)
 
@@ -87,6 +101,10 @@ def load_test(test_dir: Path) -> TestSpec:
             raise ConfigError(f"{spec_file}: unknown threshold {k!r}")
         thresholds[k] = float(v)
 
+    toolchains = tuple(t.get("toolchains", TOOLCHAINS))
+    if not toolchains or any(tc not in TOOLCHAINS for tc in toolchains):
+        raise ConfigError(f"{spec_file}: toolchains must be a non-empty list from {TOOLCHAINS}")
+
     expected = test_dir / "expected.txt"
     return TestSpec(
         name=test_dir.relative_to(ROOT).as_posix(),
@@ -96,6 +114,7 @@ def load_test(test_dir: Path) -> TestSpec:
         exit_code=int(t.get("exit_code", 0)),
         timeout=float(t.get("timeout", 60)),
         thresholds=thresholds,
+        toolchains=toolchains,
         expected_stdout=expected.read_text(encoding="utf-8").replace("\r\n", "\n")
         if expected.is_file() else None,
     )

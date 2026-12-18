@@ -1,0 +1,5 @@
+# Soft-float libcalls (__addsf3, __divdf3, __fixsfsi, __extendsfdf2, ...) on
+# edge-case bit patterns, printed in hex. expected.txt is the output with
+# GCC's libgcc; gcc-rt runs the same objects with compiler-rt, so it must match
+# libgcc bit for bit (MIC-30).
+timeout = 120
