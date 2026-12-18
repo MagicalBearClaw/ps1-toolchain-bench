@@ -4,6 +4,8 @@ A differential test and benchmark harness for PlayStation 1 toolchains. It compi
 
 GCC is the baseline. Until the clang pipeline lands (M2, MIC-31), the clang variants are skipped, and each test is checked against its own expected output.
 
+A third variant, `gcc-rt`, links GCC's objects with the fork's compiler-rt builtins instead of libgcc, so any difference from `gcc` comes from the runtime library. It needs `ninja builtins` in the LLVM build directory and is skipped without it.
+
 ## Setup
 
 1. Install the tools listed in [docs/tools.md](docs/tools.md): GCC 16.2 (`mipsel-none-elf`), PCSX-Redux CLI, and Python 3.11 or newer.
@@ -42,6 +44,7 @@ sources = ["main.c"]   # default: every .c and .s file in the directory
 runtime = "nugget"     # nugget crt0 + printf; "none" = the sources define _start
 exit_code = 0          # what the program passes to pcsx_exit()
 timeout = 60           # seconds of emulator wall time
+toolchains = ["gcc", "gcc-rt", "clang"]  # which variants to build
 
 [thresholds]           # growth allowed against GCC, in percent (default 5)
 text = 5
@@ -53,7 +56,7 @@ An `expected.txt` next to it holds the exact expected stdout. C tests include `b
 
 ## What is measured
 
-- **Build.** The GCC variant uses nugget's `common.mk` flags. It links the crt0, `printf` and `ps-exe.ld` in [runtime/](runtime/README.md), which are nugget's files copied unchanged with their MIT licence. The clang variant will link the same files (MIC-31).
+- **Build.** The GCC variant uses nugget's `common.mk` flags, plus `-msoft-float` and `-lgcc`. Without `-msoft-float`, GCC emits FPU instructions for float code, and the R3000A has no FPU. It links the crt0, `printf` and `ps-exe.ld` in [runtime/](runtime/README.md), which are nugget's files copied unchanged with their MIT licence. The clang variant will link the same files (MIC-31).
 - **Size.** Sizes come from the ELF:
   - text is the executable sections;
   - data is the other loaded sections;

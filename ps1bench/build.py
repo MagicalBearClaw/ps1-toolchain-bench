@@ -16,7 +16,12 @@ GCC_CFLAGS = ["-ffunction-sections", "-fdata-sections", "-mno-gpopt", "-fomit-fr
               # common.mk probes for this. GCC 16 needs it: without it, volatile
               # loads are folded into the next operation and a 32-bit hardware
               # register read can be narrowed to lhu/lbu.
-              "-fno-fuse-ops-with-volatile-access", "-g"]
+              "-fno-fuse-ops-with-volatile-access", "-g",
+              # Not in common.mk, which leaves GCC's hard-float default: float
+              # code would use COP1, which the R3000A does not have, and stop
+              # with a Coprocessor Unusable exception. The psx triple is
+              # soft-float too. It also selects libgcc's soft-float multilib.
+              "-msoft-float"]
 NUGGET_RUNTIME = [CRT0, PRINTF]
 
 
@@ -41,10 +46,16 @@ def _run(cmd: list[str], log: list[str]) -> None:
 
 
 class Gcc:
+    """nugget's GCC with its libgcc."""
     name = "gcc"
 
     def __init__(self, tools: Tools):
         self.prefix = tools.gcc_prefix
+
+    def runtime_libs(self) -> list[str]:
+        # nugget's common.mk links with -nostdlib and no -lgcc; the GCC
+        # driver would add libgcc, and soft-float and 64-bit code need it.
+        return ["-lgcc"]
 
     def build(self, spec: TestSpec, opt: str, out: Path) -> Path:
         out.mkdir(parents=True, exist_ok=True)
@@ -57,7 +68,10 @@ class Gcc:
         for i, src in enumerate(sources):
             obj = out / f"{i:02d}-{src.stem}.o"
             if src.suffix == ".s":
-                cmd = [cc, *ARCHFLAGS, f"-I{RUNTIME}", f"-I{NUGGET}", "-g", "-c", "-o", str(obj), str(src)]
+                # -msoft-float marks the object soft-float like the C code, so
+                # the linker does not warn about mixing float ABIs.
+                cmd = [cc, *ARCHFLAGS, "-msoft-float", f"-I{RUNTIME}", f"-I{NUGGET}", "-g", "-c",
+                       "-o", str(obj), str(src)]
             else:
                 cmd = [cc, *ARCHFLAGS, *GCC_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}",
                        "-c", "-o", str(obj), str(src)]
@@ -67,10 +81,36 @@ class Gcc:
         elf = out / "test.elf"
         _run([cc, "-g", "-o", str(elf), *objs, f"-Wl,-Map={out / 'test.map'}", "-nostdlib",
               *(f"-T{s}" for s in LDSCRIPTS), "-static", "-Wl,--gc-sections", *ARCHFLAGS,
-              "-Wl,--oformat=elf32-littlemips", opt, "-fno-fuse-ops-with-volatile-access"], log)
+              "-Wl,--oformat=elf32-littlemips", opt, "-fno-fuse-ops-with-volatile-access",
+              "-msoft-float",
+              *self.runtime_libs()], log)
         _run([self.prefix + "objcopy", "-O", "binary", str(elf), str(out / "test.ps-exe")], log)
         (out / "build.log").write_text("\n".join(log), encoding="utf-8")
         return elf
+
+
+class GccRt(Gcc):
+    """GCC's code linked with the fork's compiler-rt builtins instead of libgcc.
+
+    The same objects as the gcc variant, so a difference in output comes from
+    the runtime library alone. libgcc is not linked: anything compiler-rt is
+    missing fails the link.
+    """
+    name = "gcc-rt"
+
+    def __init__(self, tools: Tools):
+        super().__init__(tools)
+        self.builtins = tools.clang_builtins
+
+    def runtime_libs(self) -> list[str]:
+        if self.builtins is None:
+            raise Unavailable("no compiler-rt builtins for psx (build `ninja builtins` "
+                              "in the clang build directory)")
+        return [str(self.builtins)]
+
+    def build(self, spec: TestSpec, opt: str, out: Path) -> Path:
+        self.runtime_libs()  # skip before building when the library is missing
+        return super().build(spec, opt, out)
 
 
 class Clang:

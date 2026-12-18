@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import emulator, report
-from .build import BuildError, Clang, Gcc, Unavailable
+from .build import BuildError, Clang, Gcc, GccRt, Unavailable
 from .compare import Variant, check_variant, compare_pair
 from .config import DEFAULT_OPTS, ROOT, ConfigError, discover_tests, load_test, load_tools
 from .elfinfo import section_sizes
@@ -33,6 +33,9 @@ def run_test(spec, opts, toolchains, tools, enforce_thresholds) -> report.TestRe
     for opt in opts:
         variants, problems = [], []
         for tc in toolchains:
+            if tc.name not in spec.toolchains:
+                skipped.add(f"{tc.name}: not used by this test")
+                continue
             try:
                 v = _build_and_run(tc, spec, opt, tools)
             except Unavailable as e:
@@ -113,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"bench: {e}", file=sys.stderr)
         return 2
 
-    toolchains = [Gcc(tools), Clang(tools)]
+    toolchains = [Gcc(tools), GccRt(tools), Clang(tools)]
     results = []
     for spec in specs:
         opts = [o if o.startswith("-") else "-" + o for o in args.opt or DEFAULT_OPTS]
