@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from ps1bench.compare import Variant, compare_pair, delta_pct, check_variant
+from ps1bench.compare import FormatRun, Variant, check_formats, compare_pair, delta_pct, check_variant
 
 
 def variant(**kw):
@@ -19,6 +19,23 @@ class DeltaTest(unittest.TestCase):
     def test_zero_baseline(self):
         self.assertEqual(delta_pct(0, 0), 0.0)
         self.assertTrue(math.isinf(delta_pct(0, 4)))
+
+
+class CheckFormatsTest(unittest.TestCase):
+    def problems(self, *runs):
+        return check_formats(variant(formats=list(runs)))
+
+    def test_same_as_the_elf(self):
+        self.assertEqual(self.problems(FormatRun("ps-exe", True, "hi\n", 0),
+                                       FormatRun("bin", False)), [])
+
+    def test_differs_from_the_elf(self):
+        self.assertEqual(self.problems(FormatRun("cpe", True, "ho\n", 3)),
+                         ["cpe: exit code 3, the ELF gives 0", "cpe: stdout differs from the ELF's"])
+
+    def test_error(self):
+        self.assertEqual(self.problems(FormatRun("cpe", True, "", None, "timed out after 60 s")),
+                         ["cpe: timed out after 60 s"])
 
 
 class CheckVariantTest(unittest.TestCase):

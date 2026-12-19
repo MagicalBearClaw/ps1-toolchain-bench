@@ -1,10 +1,12 @@
 """Build a test with one toolchain at one -O level."""
 
 import subprocess
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import ROOT, TestSpec, Tools
-from .runtime import CRT0, GCC_ARCHFLAGS as ARCHFLAGS, LDSCRIPTS, PRINTF, RUNTIME
+from .runtime import (CLANG_TARGET, CPE_LDSCRIPTS, CRT0, GCC_ARCHFLAGS as ARCHFLAGS, LDSCRIPTS,
+                      PRINTF, RUNTIME)
 
 NUGGET = ROOT / "third_party" / "nugget"
 INCLUDE = ROOT / "include"
@@ -22,7 +24,14 @@ GCC_CFLAGS = ["-ffunction-sections", "-fdata-sections", "-mno-gpopt", "-fomit-fr
               # with a Coprocessor Unusable exception. The psx triple is
               # soft-float too. It also selects libgcc's soft-float multilib.
               "-msoft-float"]
+# The same options for clang. The psx triple's defaults cover the rest:
+# MIPS I, o32, static, no abicalls, soft-float, -G0 and no frame pointer.
+# clang never fuses volatile loads, so it needs no option for that.
+CLANG_CFLAGS = ["-ffunction-sections", "-fdata-sections", "-fno-builtin", "-fno-strict-aliasing",
+                "-Wno-attributes", "-g"]
 NUGGET_RUNTIME = [CRT0, PRINTF]
+EXE_HEADER_SIZE = 2048
+EXE_HEADER_SECTION = ".PSX_EXE_Header"
 
 
 class BuildError(Exception):
@@ -45,7 +54,79 @@ def _run(cmd: list[str], log: list[str]) -> None:
         raise BuildError(f"{Path(cmd[0]).name} exited with {proc.returncode}", "\n".join(log))
 
 
-class Gcc:
+@dataclass
+class Build:
+    """A linked test. images maps each other output format to its file."""
+    elf: Path
+    images: dict[str, Path] = field(default_factory=dict)
+
+
+def check_bin(binary: Path, exe: Path) -> str | None:
+    """A .bin is the image the PS-X EXE loads, without the EXE header.
+
+    PCSX-Redux cannot load a .bin: nothing in it says where it goes.
+    """
+    image = exe.read_bytes()[EXE_HEADER_SIZE:]
+    if not image or binary.read_bytes() != image:
+        return f"{binary.name} is not {exe.name} without its header"
+    return None
+
+
+class Toolchain:
+    """Compile, link and convert a test. Subclasses supply the commands."""
+    name: str
+
+    def check_available(self) -> None:
+        """Raise Unavailable if the toolchain is missing something."""
+
+    def compile_cmd(self, src: Path, obj: Path, opt: str) -> list[str]:
+        raise NotImplementedError
+
+    def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str) -> list[str]:
+        raise NotImplementedError
+
+    def exe_cmd(self, elf: Path, exe: Path) -> list[str]:
+        """Convert a ps-exe.ld link to a PS-X EXE."""
+        return [*self.objcopy(), "-O", "binary", str(elf), str(exe)]
+
+    def objcopy(self) -> list[str]:
+        raise NotImplementedError
+
+    def build(self, spec: TestSpec, opt: str, out: Path) -> Build:
+        self.check_available()
+        out.mkdir(parents=True, exist_ok=True)
+        sources = list(spec.sources)
+        if spec.runtime == "nugget":
+            sources = NUGGET_RUNTIME + sources
+
+        log, objs = [], []
+        for i, src in enumerate(sources):
+            obj = out / f"{i:02d}-{src.stem}.o"
+            _run(self.compile_cmd(src, obj, opt), log)
+            objs.append(str(obj))
+
+        elf, exe = out / "test.elf", out / "test.ps-exe"
+        _run(self.link_cmd(objs, elf, LDSCRIPTS, opt), log)
+        _run(self.exe_cmd(elf, exe), log)
+        built = Build(elf)
+        if "ps-exe" in spec.formats:
+            built.images["ps-exe"] = exe
+        if "cpe" in spec.formats:
+            # cpe.ld puts the CPE header in the image, as ps-exe.ld does.
+            cpe_elf, cpe = out / "test-cpe.elf", out / "test.cpe"
+            _run(self.link_cmd(objs, cpe_elf, CPE_LDSCRIPTS, opt), log)
+            _run([*self.objcopy(), "-O", "binary", str(cpe_elf), str(cpe)], log)
+            built.images["cpe"] = cpe
+        if "bin" in spec.formats:
+            binary = out / "test.bin"
+            _run([*self.objcopy(), "-O", "binary", "-R", EXE_HEADER_SECTION, str(elf),
+                  str(binary)], log)
+            built.images["bin"] = binary
+        (out / "build.log").write_text("\n".join(log), encoding="utf-8")
+        return built
+
+
+class Gcc(Toolchain):
     """nugget's GCC with its libgcc."""
     name = "gcc"
 
@@ -57,36 +138,31 @@ class Gcc:
         # driver would add libgcc, and soft-float and 64-bit code need it.
         return ["-lgcc"]
 
-    def build(self, spec: TestSpec, opt: str, out: Path) -> Path:
-        out.mkdir(parents=True, exist_ok=True)
+    def objcopy(self) -> list[str]:
+        return [self.prefix + "objcopy"]
+
+    def compile_cmd(self, src: Path, obj: Path, opt: str) -> list[str]:
         cc = self.prefix + "gcc"
-        sources = list(spec.sources)
-        if spec.runtime == "nugget":
-            sources = NUGGET_RUNTIME + sources
+        if src.suffix == ".s":
+            # -msoft-float marks the object soft-float like the C code, so
+            # the linker does not warn about mixing float ABIs.
+            return [cc, *ARCHFLAGS, "-msoft-float", f"-I{RUNTIME}", f"-I{NUGGET}", "-g", "-c",
+                    "-o", str(obj), str(src)]
+        return [cc, *ARCHFLAGS, *GCC_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}",
+                "-c", "-o", str(obj), str(src)]
 
-        log, objs = [], []
-        for i, src in enumerate(sources):
-            obj = out / f"{i:02d}-{src.stem}.o"
-            if src.suffix == ".s":
-                # -msoft-float marks the object soft-float like the C code, so
-                # the linker does not warn about mixing float ABIs.
-                cmd = [cc, *ARCHFLAGS, "-msoft-float", f"-I{RUNTIME}", f"-I{NUGGET}", "-g", "-c",
-                       "-o", str(obj), str(src)]
-            else:
-                cmd = [cc, *ARCHFLAGS, *GCC_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}",
-                       "-c", "-o", str(obj), str(src)]
-            _run(cmd, log)
-            objs.append(str(obj))
+    def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str) -> list[str]:
+        return [self.prefix + "gcc", "-g", "-o", str(elf), *objs,
+                f"-Wl,-Map={elf.with_suffix('.map')}", "-nostdlib",
+                *(f"-T{s}" for s in scripts), "-static", "-Wl,--gc-sections", *ARCHFLAGS,
+                "-Wl,--oformat=elf32-littlemips", opt, "-fno-fuse-ops-with-volatile-access",
+                "-msoft-float", *self.runtime_libs()]
 
-        elf = out / "test.elf"
-        _run([cc, "-g", "-o", str(elf), *objs, f"-Wl,-Map={out / 'test.map'}", "-nostdlib",
-              *(f"-T{s}" for s in LDSCRIPTS), "-static", "-Wl,--gc-sections", *ARCHFLAGS,
-              "-Wl,--oformat=elf32-littlemips", opt, "-fno-fuse-ops-with-volatile-access",
-              "-msoft-float",
-              *self.runtime_libs()], log)
-        _run([self.prefix + "objcopy", "-O", "binary", str(elf), str(out / "test.ps-exe")], log)
-        (out / "build.log").write_text("\n".join(log), encoding="utf-8")
-        return elf
+
+def _need_builtins(tools: Tools) -> None:
+    if tools.clang_builtins is None:
+        raise Unavailable("no compiler-rt builtins for psx (build `ninja builtins` "
+                          "in the clang build directory)")
 
 
 class GccRt(Gcc):
@@ -100,26 +176,48 @@ class GccRt(Gcc):
 
     def __init__(self, tools: Tools):
         super().__init__(tools)
-        self.builtins = tools.clang_builtins
+        self.tools = tools
+
+    def check_available(self) -> None:
+        _need_builtins(self.tools)
 
     def runtime_libs(self) -> list[str]:
-        if self.builtins is None:
-            raise Unavailable("no compiler-rt builtins for psx (build `ninja builtins` "
-                              "in the clang build directory)")
-        return [str(self.builtins)]
-
-    def build(self, spec: TestSpec, opt: str, out: Path) -> Path:
-        self.runtime_libs()  # skip before building when the library is missing
-        return super().build(spec, opt, out)
+        return [str(self.tools.clang_builtins)]
 
 
-class Clang:
+class Clang(Toolchain):
+    """The PS1 LLVM fork: clang, its integrated assembler, lld and compiler-rt.
+
+    It builds the same crt0 and links with the same scripts as GCC.
+    """
     name = "clang"
 
     def __init__(self, tools: Tools):
-        self.bin = tools.clang_bin
+        self.tools = tools
 
-    def build(self, spec: TestSpec, opt: str, out: Path) -> Path:
-        # The clang pipeline (psx triple, crt0 built with clang, lld with
-        # nugget's scripts) lands in M2; MIC-31 wires it in here.
-        raise Unavailable("clang pipeline not wired yet (MIC-31)")
+    def check_available(self) -> None:
+        if self.tools.clang_bin is None:
+            raise Unavailable("no [clang] bin in tools.toml")
+        _need_builtins(self.tools)
+
+    def _tool(self, name: str) -> str:
+        return str(self.tools.clang_bin / name)
+
+    def objcopy(self) -> list[str]:
+        return [self._tool("llvm-objcopy")]
+
+    def compile_cmd(self, src: Path, obj: Path, opt: str) -> list[str]:
+        cc = [self._tool("clang"), *CLANG_TARGET]
+        if src.suffix == ".s":
+            return [*cc, f"-I{RUNTIME}", f"-I{NUGGET}", "-g", "-c", "-o", str(obj), str(src)]
+        return [*cc, *CLANG_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}",
+                "-c", "-o", str(obj), str(src)]
+
+    def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str) -> list[str]:
+        # The driver picks ld.lld and adds the compiler-rt builtins.
+        return [self._tool("clang"), *CLANG_TARGET, "-o", str(elf), *objs,
+                f"-Wl,-Map={elf.with_suffix('.map')}", *(f"-T{s}" for s in scripts),
+                "-Wl,--gc-sections", "-Wl,--oformat=elf32-littlemips"]
+
+    def exe_cmd(self, elf: Path, exe: Path) -> list[str]:
+        return [self._tool("llvm-psxexe"), str(elf), "-o", str(exe)]
