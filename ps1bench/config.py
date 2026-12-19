@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TIERS = ("micro", "suites", "examples", "hazard")
+TIERS = ("micro", "suites", "examples", "hazard", "zig")
 TOOLCHAINS = ("gcc", "gcc-rt", "clang")
 # Output formats a test can ask for besides the ELF every test runs.
 FORMATS = ("ps-exe", "cpe", "bin")
@@ -24,6 +24,7 @@ class Tools:
     pcsx_exe: Path
     bios: Path
     clang_bin: Path | None
+    zig_exe: Path | None = None
 
     @property
     def clang_builtins(self) -> Path | None:
@@ -57,11 +58,13 @@ def load_tools(path: Path) -> Tools:
         t = tomllib.load(f)
     try:
         clang = t.get("clang", {})
+        zig = t.get("zig", {})
         return Tools(
             gcc_prefix=t["gcc"]["prefix"],
             pcsx_exe=Path(t["pcsx-redux"]["exe"]),
             bios=Path(t["pcsx-redux"]["bios"]),
             clang_bin=Path(clang["bin"]) if clang.get("bin") else None,
+            zig_exe=Path(zig["exe"]) if zig.get("exe") else None,
         )
     except KeyError as e:
         raise ConfigError(f"{path}: missing key {e}") from None
@@ -71,7 +74,8 @@ def load_test(test_dir: Path) -> TestSpec:
     """Read <tier>/<name>/test.toml. Every key is optional.
 
     sources   files to build, relative to the test directory
-              (default: every .c and .s file in it)
+              (default: every .c, .s and .zig file in it). The Zig fork
+              builds each .zig file to an object, whatever the toolchain
     runtime   "nugget" links nugget's crt0 and printf; "none" links only the
               sources, which must define _start (default "nugget")
     exit_code value the program passes to pcsx_exit() (default 0)
@@ -92,7 +96,7 @@ def load_test(test_dir: Path) -> TestSpec:
     if "sources" in t:
         sources = [test_dir / s for s in t["sources"]]
     else:
-        sources = sorted(p for p in test_dir.iterdir() if p.suffix in (".c", ".s"))
+        sources = sorted(p for p in test_dir.iterdir() if p.suffix in (".c", ".s", ".zig"))
     if not sources:
         raise ConfigError(f"{spec_file}: no sources")
 
