@@ -1,4 +1,4 @@
 # C and Zig objects calling each other under the o32 ABI (MIC-36). The C half
 # is built by each toolchain in turn, the Zig half always by the Zig fork, so
 # the gcc variant checks Zig against GCC and the clang variant against clang.
-toolchains = ["gcc", "gcc-rt", "clang"]
+toolchains = ["gcc", "gcc-rt", "gcc-zig", "clang"]

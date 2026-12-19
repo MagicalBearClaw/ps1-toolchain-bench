@@ -99,6 +99,22 @@ DECLARE_MINMAX(8, uint64_t)
         CHECK("sync release " #n, x, 0);                                                 \
         __sync_synchronize();                                                            \
                                                                                          \
+        /* Top bit set, and arguments the compiler computes in a 32-bit register, whose  \
+         * upper bits it must clear (MIC-141). */                                        \
+        volatile uint32_t h = (uint32_t)(sa), one = 1;                                   \
+        T high = (T)(h + one);                                                           \
+        x = (T)(h + one);                                                                \
+        CHECK("high add " #n, __atomic_fetch_add(&x, (T)(h + h), __ATOMIC_SEQ_CST), high);\
+        x = (T)(h + one);                                                                \
+        CHECK("high val cas " #n, __sync_val_compare_and_swap(&x, (T)(h + one), (T)(h - one)), high);\
+        CHECK("high val cas " #n " value", x, (T)(h - one));                             \
+        x = (T)(h + one);                                                                \
+        CHECK("high bool cas " #n, __sync_bool_compare_and_swap(&x, (T)(h + one), (T)(a)), true);\
+        x = (T)(h + one);                                                                \
+        e = (T)(h + one);                                                                \
+        CHECK("high cas " #n, __atomic_compare_exchange_n(&x, &e, (T)(a), false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST), true);\
+        CHECK("high cas " #n " value", x, (T)(a));                                       \
+                                                                                         \
         x = (T)(sa);                                                                     \
         CHECK("min " #n, __sync_fetch_and_min_##n(&x, (T)(a)), (T)(sa));                 \
         CHECK("min " #n " value", x, ((ST)(T)(sa) < (ST)(T)(a)) ? (T)(sa) : (T)(a));     \

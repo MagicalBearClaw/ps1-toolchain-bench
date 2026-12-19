@@ -1,0 +1,135 @@
+"""Find MIPS I pipeline hazards and non-MIPS I instructions in compiled code.
+
+PCSX-Redux does not show every hazard, so this reads GNU objdump's listing. It
+checks the rules of docs/ps1/hazards.md in the LLVM fork that apply to compiled
+code without GTE instructions:
+
+* the instruction after a load, mfc0, mfc2 or cfc2 must not read its result
+  (H1, H5, H6), where "after" follows branches (H2);
+* the two instructions after mflo must not write LO, nor those after mfhi HI (H4);
+* only MIPS I instructions may appear.
+
+A load in the delay slot of a call, a return or another jump with an unknown
+target is reported, because the next instruction is not known.
+"""
+
+import re
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+LOADS = {"lb", "lbu", "lh", "lhu", "lw", "lwl", "lwr"}
+COP_READS = {"mfc0", "mfc2", "cfc2"}
+STORES = {"sb", "sh", "sw", "swl", "swr"}
+MULT_DIV = {"mult", "multu", "div", "divu"}
+# What must not follow within two instructions.
+HILO_HAZARDS = {"mflo": MULT_DIV | {"mtlo"}, "mfhi": MULT_DIV | {"mthi"}}
+BRANCHES = {"beq", "bne", "blez", "bgtz", "bltz", "bgez"}
+CALLS = {"jal", "jalr", "bltzal", "bgezal"}
+JUMPS = {"j", "jr"}
+ALU = {"add", "addi", "addiu", "addu", "and", "andi", "lui", "negu", "nor", "or", "ori", "sll", "sllv",
+       "slt", "slti", "sltiu", "sltu", "sra", "srav", "srl", "srlv", "sub", "subu", "xor", "xori"}
+OTHER = {"nop", "break", "syscall", "mtc0", "mtc2", "ctc2", "lwc2", "swc2", "c2", "rfe", "tlbwi",
+         "tlbwr", "tlbp", "tlbr"}
+MIPS1 = (LOADS | COP_READS | STORES | set(HILO_HAZARDS) | MULT_DIV | {"mthi", "mtlo"} | BRANCHES | CALLS | JUMPS | ALU
+         | OTHER)
+# Instructions whose first operand is written rather than read.
+WRITES_FIRST = LOADS | COP_READS | set(HILO_HAZARDS) | ALU
+
+REGISTER = re.compile(r"\$(\d+)")
+INSTRUCTION = re.compile(r"^\s*([0-9a-f]+):\t(\S+)(?:\s+(.*))?$")
+FUNCTION = re.compile(r"^[0-9a-f]+ <(.+)>:$")
+RELOCATION = re.compile(r"^\s*[0-9a-f]+: R_MIPS_\w+\s+(\S+)")
+
+
+@dataclass
+class Instruction:
+    address: int
+    name: str
+    operands: str
+    target: int | None = None  # a known branch or jump target
+
+    def __str__(self) -> str:
+        return f"{self.address:x}: {self.name} {self.operands}".rstrip()
+
+    def _registers(self) -> list[int]:
+        # $12 in "mfc0 $2,$12" is a coprocessor register.
+        text = self.operands.split(",")[0] if "c0" in self.name or "c2" in self.name else self.operands
+        return [int(n) for n in REGISTER.findall(text)]
+
+    @property
+    def writes(self) -> int | None:
+        return self._registers()[0] if self.name in WRITES_FIRST else None
+
+    @property
+    def reads(self) -> set[int]:
+        registers = self._registers()
+        # jalr may be written "jalr $31,$2".
+        skip = self.name in WRITES_FIRST or self.name == "jalr" and len(registers) > 1
+        return set(registers[1:] if skip else registers)
+
+
+def parse(listing: str) -> dict[str, list[Instruction]]:
+    """Read `objdump -dr -M no-aliases,reg-names=numeric -z` by function."""
+    functions: dict[str, list[Instruction]] = {}
+    current: list[Instruction] = []
+    section = ""
+    for line in listing.splitlines():
+        if line.startswith("Disassembly of section "):
+            section = line.removeprefix("Disassembly of section ").rstrip(":")
+        elif m := FUNCTION.match(line):
+            current = functions.setdefault(f"{m[1]} ({section})", [])
+        elif m := RELOCATION.match(line):
+            if m[1] != section:  # otherwise the listing has the right address
+                current[-1].target = None
+        elif m := INSTRUCTION.match(line):
+            operands = (m[3] or "").strip()
+            ins = Instruction(int(m[1], 16), m[2], re.sub(r"\s*<.*>$", "", operands))
+            if ins.name in BRANCHES or ins.name == "j":
+                ins.target = int(ins.operands.split(",")[-1], 16)
+            current.append(ins)
+    return functions
+
+
+def _next(code: list[Instruction], at: dict[int, int], i: int) -> list[int | None]:
+    """Indexes of the instructions that can run right after i; None is unknown."""
+    jump = code[i - 1] if i else None
+    if jump is None or jump.name not in BRANCHES | CALLS | JUMPS:
+        return [i + 1 if i + 1 < len(code) else None]
+    following = [at.get(jump.target)] if jump.target is not None else [None]
+    registers = REGISTER.findall(jump.operands)
+    always = jump.name in JUMPS | CALLS or jump.name == "beq" and len(set(registers)) == 1
+    if not always:
+        following.append(i + 1 if i + 1 < len(code) else None)
+    return following
+
+
+def check_function(code: list[Instruction]) -> list[str]:
+    at = {ins.address: i for i, ins in enumerate(code)}
+    problems = []
+    for i, ins in enumerate(code):
+        if ins.name not in MIPS1:
+            problems.append(f"not a MIPS I instruction: {ins}")
+            continue
+        if ins.name in LOADS | COP_READS and ins.writes != 0:
+            for n in _next(code, at, i):
+                if n is None:
+                    problems.append(f"load delay into unknown code: {ins}")
+                elif ins.writes in code[n].reads:
+                    problems.append(f"load delay: {ins}; {code[n]}")
+        elif ins.name in HILO_HAZARDS:
+            for n in _next(code, at, i):
+                window = [n] + (_next(code, at, n) if n is not None else [])
+                problems += [f"HI/LO: {ins}; {code[k]}" for k in window
+                             if k is not None and code[k].name in HILO_HAZARDS[ins.name]]
+    return problems
+
+
+def check_file(objdump: str, path: Path) -> tuple[int, list[str]]:
+    """Return the number of instructions and what is wrong with them."""
+    listing = subprocess.run([objdump, "-dr", "-z", "-M", "no-aliases,reg-names=numeric",
+                              "--no-show-raw-insn", str(path)],
+                             capture_output=True, text=True, check=True).stdout
+    functions = parse(listing)
+    return (sum(map(len, functions.values())),
+            [f"{name}: {p}" for name, code in functions.items() for p in check_function(code)])

@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TIERS = ("micro", "suites", "examples", "hazard", "zig")
-TOOLCHAINS = ("gcc", "gcc-rt", "clang")
+TOOLCHAINS = ("gcc", "gcc-rt", "gcc-zig", "clang")
 # Output formats a test can ask for besides the ELF every test runs.
 FORMATS = ("ps-exe", "cpe", "bin")
 PSX_TRIPLE = "mipsel-sony-psx"
@@ -25,6 +25,11 @@ class Tools:
     bios: Path
     clang_bin: Path | None
     zig_exe: Path | None = None
+
+    @property
+    def zig_lib(self) -> Path:
+        """The Zig fork's lib directory: <checkout>/build/stage3/bin/zig.exe uses <checkout>/lib."""
+        return self.zig_exe.parents[3] / "lib"
 
     @property
     def clang_builtins(self) -> Path | None:
@@ -80,8 +85,8 @@ def load_test(test_dir: Path) -> TestSpec:
               sources, which must define _start (default "nugget")
     exit_code value the program passes to pcsx_exit() (default 0)
     timeout   seconds of emulator wall time (default 60)
-    toolchains  the toolchains to build with, from "gcc", "gcc-rt" and
-              "clang" (default all three)
+    toolchains  the toolchains to build with, from "gcc", "gcc-rt",
+              "gcc-zig" and "clang" (default all)
     formats   output formats to check besides the ELF, from "ps-exe", "cpe"
               and "bin" (default none)
     [thresholds]  text / data / cycles growth allowed against GCC, in

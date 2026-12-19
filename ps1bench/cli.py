@@ -1,12 +1,13 @@
-"""Command line: bench run / list / runtime / zig-build."""
+"""Command line: bench run / list / runtime / zig-build / hazards."""
 
 import argparse
 import datetime
 import sys
 from pathlib import Path
 
-from . import emulator, report, zigbuild
-from .build import Build, BuildError, Clang, Gcc, GccRt, Unavailable, check_bin
+from . import emulator, hazards, report, zigbuild
+from .build import (ZIG_MODES, Build, BuildError, Clang, Gcc, GccRt, GccZig, Unavailable,
+                    build_zig_runtime, check_bin)
 from .compare import FormatRun, Variant, check_formats, check_variant, compare_pair
 from .config import DEFAULT_OPTS, ROOT, ConfigError, discover_tests, load_test, load_tools
 from .elfinfo import section_sizes
@@ -115,6 +116,25 @@ def _zig_build(tools) -> int:
     return 1 if failed else 0
 
 
+def _hazards(tools, files: list[Path]) -> int:
+    if not files:
+        if tools.clang_builtins:
+            files.append(tools.clang_builtins)
+        if tools.zig_exe:
+            files += [build_zig_runtime(tools, opt, ROOT / "build" / "zig-runtime" / opt.lstrip("-"), [])
+                      for opt in ZIG_MODES]
+        if not files:
+            raise ConfigError("bench hazards needs [clang] or [zig] in tools.toml, or files to check")
+    failed = 0
+    for path in files:
+        instructions, problems = hazards.check_file(tools.gcc_prefix + "objdump", path)
+        print(f"{'FAIL' if problems else 'PASS'}  {path} ({instructions:,} instructions)")
+        for problem in problems:
+            print(f"      {problem}")
+        failed += bool(problems)
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="bench", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -132,6 +152,10 @@ def main(argv: list[str] | None = None) -> int:
     rt.add_argument("--tools", type=Path, default=ROOT / "tools.toml")
     zb = sub.add_parser("zig-build", help="check the psx Zig package with examples/zig-hello")
     zb.add_argument("--tools", type=Path, default=ROOT / "tools.toml")
+    hz = sub.add_parser("hazards", help="look for MIPS I hazards and non-MIPS I instructions")
+    hz.add_argument("files", nargs="*", type=Path,
+                    help="objects, archives or ELFs (default: both runtime libraries)")
+    hz.add_argument("--tools", type=Path, default=ROOT / "tools.toml")
     args = p.parse_args(argv)
 
     try:
@@ -141,6 +165,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "runtime":
             return _runtime(load_tools(args.tools))
+        if args.cmd == "hazards":
+            return _hazards(load_tools(args.tools), args.files)
         if args.cmd == "zig-build":
             return _zig_build(load_tools(args.tools))
 
@@ -150,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"bench: {e}", file=sys.stderr)
         return 2
 
-    toolchains = [Gcc(tools), GccRt(tools), Clang(tools)]
+    toolchains = [Gcc(tools), GccRt(tools), GccZig(tools), Clang(tools)]
     results = []
     for spec in specs:
         opts = [o if o.startswith("-") else "-" + o for o in args.opt or DEFAULT_OPTS]

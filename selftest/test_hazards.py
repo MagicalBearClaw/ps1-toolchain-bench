@@ -1,0 +1,76 @@
+import unittest
+
+from ps1bench.hazards import check_function, parse
+
+
+def check(*lines):
+    """Check one function. Instructions are 4 bytes apart; "R sym" is a relocation."""
+    listing, address = ["Disassembly of section .text:", "00000000 <f>:"], 0
+    for line in lines:
+        if line.startswith("R "):
+            listing.append(f"\t\t\t{address - 4:x}: R_MIPS_26\t{line[2:]}")
+            continue
+        listing.append(f" {address:x}:\t" + line.replace(" ", "\t", 1))
+        address += 4
+    [code] = parse("\n".join(listing)).values()
+    return [p.split(":")[0] for p in check_function(code)]
+
+
+NOP = "sll $0,$0,0x0"
+RETURN = ("jr $31", NOP)
+
+
+class LoadDelayTest(unittest.TestCase):
+    def test_next_instruction_reads_it(self):
+        self.assertEqual(check("lw $2,0($4)", "addiu $2,$2,1", *RETURN), ["load delay"])
+        self.assertEqual(check("lw $2,0($4)", "sw $2,0($5)", *RETURN), ["load delay"])
+        self.assertEqual(check("mfc0 $2,$12", "addiu $3,$2,1", *RETURN), ["load delay"])
+
+    def test_separated_or_unrelated(self):
+        self.assertEqual(check("lw $2,0($4)", NOP, "addiu $2,$2,1", *RETURN), [])
+        self.assertEqual(check("lw $2,0($4)", "addiu $3,$4,1", *RETURN), [])
+        self.assertEqual(check("lw $2,0($4)", "lui $2,0x1", *RETURN), [])
+
+    def test_coprocessor_register_is_not_read(self):
+        self.assertEqual(check("lw $12,0($4)", "mfc0 $2,$12", *RETURN), [])
+
+    def test_lwl_lwr_pair(self):
+        self.assertEqual(check("lwl $2,3($4)", "lwr $2,0($4)", *RETURN), [])
+
+    def test_delay_slot_of_a_branch(self):
+        # 8 is the fall-through and c the target; only the target reads $2.
+        code = ("beq $4,$0,c <f+0xc>", "lw $2,0($5)", NOP, "addiu $2,$2,1", *RETURN)
+        self.assertEqual(check(*code), ["load delay"])
+
+    def test_delay_slot_of_a_jump(self):
+        self.assertEqual(check("jr $31", "lw $2,0($4)"), ["load delay into unknown code"])
+        self.assertEqual(check("j 8 <f+0x8>", "R g", "lw $2,0($4)", *RETURN),
+                         ["load delay into unknown code"])
+        self.assertEqual(check("j 8 <f+0x8>", "R .text", "lw $2,0($4)", *RETURN), [])
+
+
+class HiLoTest(unittest.TestCase):
+    def test_writer_within_two_instructions(self):
+        for writer in ("mult $4,$5", "multu $4,$5", "div $0,$4,$5", "divu $0,$4,$5", "mtlo $4"):
+            with self.subTest(writer):
+                self.assertEqual(check("mflo $2", writer, *RETURN), ["HI/LO"])
+                self.assertEqual(check("mflo $2", NOP, writer, *RETURN), ["HI/LO"])
+                self.assertEqual(check("mflo $2", NOP, NOP, writer, *RETURN), [])
+
+    def test_the_other_register(self):
+        self.assertEqual(check("mflo $2", "mthi $4", *RETURN), [])
+        self.assertEqual(check("mfhi $2", "mtlo $4", *RETURN), [])
+        self.assertEqual(check("mfhi $2", "mthi $4", *RETURN), ["HI/LO"])
+
+    def test_branch_and_delay_slot(self):
+        self.assertEqual(check("mflo $2", "bne $6,$0,c <f+0xc>", "div $0,$2,$6", *RETURN),
+                         ["HI/LO"])
+
+
+class IsaTest(unittest.TestCase):
+    def test_later_instruction(self):
+        self.assertEqual(check("teq $4,$0,0x7", *RETURN), ["not a MIPS I instruction"])
+
+
+if __name__ == "__main__":
+    unittest.main()

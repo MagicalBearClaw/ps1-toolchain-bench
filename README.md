@@ -4,9 +4,9 @@ A differential test and benchmark harness for PlayStation 1 toolchains. It compi
 
 GCC is the baseline. The `clang` variant uses only the fork's tools: clang, its integrated assembler, lld, compiler-rt and `llvm-psxexe`.
 
-A third variant, `gcc-rt`, links GCC's objects with the fork's compiler-rt builtins instead of libgcc, so any difference from `gcc` comes from the runtime library.
+A third variant, `gcc-rt`, links GCC's objects with the fork's compiler-rt builtins instead of libgcc, so any difference from `gcc` comes from the runtime library. `gcc-zig` does the same with the Zig fork's `compiler_rt`.
 
-Tests can also have Zig sources, built with the [PS1 Zig fork](https://github.com/MagicalBearClaw/zig-ps1). Every variant links the same Zig object with its own C objects and runtime library. `-Os` means `ReleaseSmall` and `-O2` means `ReleaseFast`. Without `[zig]` in `tools.toml` these tests are skipped.
+Tests can also have Zig sources, built with the [PS1 Zig fork](https://github.com/MagicalBearClaw/zig-ps1). Every variant links the same Zig object with its own C objects and runtime library. `-Os` means `ReleaseSmall` and `-O2` means `ReleaseFast`. Without `[zig]` in `tools.toml` these tests and the `gcc-zig` variant are skipped.
 
 The `clang` and `gcc-rt` variants need `ninja clang lld builtins llvm-objcopy llvm-psxexe` in the LLVM build directory. Without `[clang]` in `tools.toml`, or without the builtins, they are skipped, and `run` says so.
 
@@ -26,6 +26,7 @@ python -I bench.py run micro/hello --opt O2
 python -I bench.py run --enforce-thresholds # also fail on size or cycle growth
 python -I bench.py runtime                  # clang vs gas on the runtime's assembly
 python -I bench.py zig-build                # the psx Zig package, see "Zig programs"
+python -I bench.py hazards [files]          # look for MIPS I hazards in compiled code
 ```
 
 - `run` prints PASS or FAIL for each test and exits with 1 if any test failed.
@@ -50,7 +51,7 @@ sources = ["main.c"]   # default: every .c, .s and .zig file in the directory
 runtime = "nugget"     # nugget crt0 + printf; "none" = the sources define _start
 exit_code = 0          # what the program passes to pcsx_exit()
 timeout = 60           # seconds of emulator wall time
-toolchains = ["gcc", "gcc-rt", "clang"]  # which variants to build
+toolchains = ["gcc", "gcc-rt", "gcc-zig", "clang"]  # which variants to build
 formats = ["ps-exe", "cpe", "bin"]       # also check these formats (default: none)
 
 [thresholds]           # growth allowed against GCC, in percent (default 5)
@@ -62,6 +63,8 @@ cycles = 5
 An `expected.txt` next to it holds the exact expected stdout. C tests include `bench.h`, which provides nugget's `ramsyscall_printf` and `bench_exit(code)`.
 
 `zig/c-abi` checks the o32 calling convention between Zig and C in both directions: scalars, 64-bit values, soft floats, structs and unions of many sizes, returned aggregates and variadic calls. Its `types.h` and `abi.zig` hold the same list of types.
+
+`zig/atomics` checks `std.atomic.Value` and the atomic builtins, including against an interrupt handler.
 
 ### Output formats
 
@@ -93,6 +96,16 @@ The tools are also found in `PATH`; then `-Dllvm-bin` and `-Dpcsx-redux` are not
 - To use it elsewhere, run `zig fetch --save git+https://github.com/MagicalBearClaw/ps1-toolchain-bench` and `@import("psx")` in `build.zig`.
 
 `python -I bench.py zig-build` builds the example in every format and optimize mode and runs it in PCSX-Redux.
+
+## Hazards
+
+The emulator does not show every MIPS I pipeline hazard. `bench hazards` reads GNU objdump's listing instead and reports:
+
+- an instruction that reads a register right after it was loaded, or read from a coprocessor;
+- a write to HI or LO within two instructions after `mfhi` or `mflo`;
+- instructions that MIPS I does not have.
+
+It follows branches. Without arguments it checks LLVM's psx compiler-rt and Zig's `compiler_rt`. Give it an object, archive or ELF to check that. It does not know the GTE's hazards.
 
 ## What is measured
 
