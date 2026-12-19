@@ -88,7 +88,7 @@ def zig_cmd(tools: Tools, src: Path, obj: Path, opt: str) -> list[str]:
             f"-femit-bin={obj}", str(src)]
 
 
-def _zig_env() -> dict[str, str]:
+def zig_env() -> dict[str, str]:
     """Keep Zig's caches in build/."""
     cache = str(ROOT / "build" / "zig-cache")
     return {**os.environ, "ZIG_GLOBAL_CACHE_DIR": cache, "ZIG_LOCAL_CACHE_DIR": cache}
@@ -132,7 +132,7 @@ class Toolchain:
         for i, src in enumerate(sources):
             obj = out / f"{i:02d}-{src.stem}.o"
             if src.suffix == ".zig":
-                _run(zig_cmd(self.tools, src, obj, opt), log, _zig_env())
+                _run(zig_cmd(self.tools, src, obj, opt), log, zig_env())
             else:
                 _run(self.compile_cmd(src, obj, opt), log)
             objs.append(str(obj))
