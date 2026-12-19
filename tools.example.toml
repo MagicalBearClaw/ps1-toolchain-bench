@@ -10,7 +10,7 @@ exe = "G:/git/ps1-tools/pcsx-redux-31613/pcsx-redux.exe"
 bios = "G:/git/ps1-tools/pcsx-redux-31613/openbios.bin"
 
 [clang]
-# The PS1 LLVM fork's bin directory. `bench runtime` uses it, and the gcc-rt
-# variants link its compiler-rt builtins (`ninja builtins`). `bench run` skips
-# the clang variants until MIC-31 wires in the clang pipeline.
+# The PS1 LLVM fork's bin directory, for the clang and gcc-rt variants and
+# `bench runtime`. Both variants need its compiler-rt builtins
+# (`ninja builtins`) and are skipped without them.
 bin = "G:/git/llvm-project-ps1-mips/build/bin"

@@ -19,6 +19,7 @@ RUNTIME = ROOT / "runtime"
 CRT0 = RUNTIME / "common" / "crt0" / "crt0.s"
 PRINTF = RUNTIME / "common" / "syscalls" / "printf.s"
 LDSCRIPTS = [RUNTIME / "nooverlay.ld", RUNTIME / "ps-exe.ld"]
+CPE_LDSCRIPTS = [RUNTIME / "nooverlay.ld", RUNTIME / "cpe.ld"]
 
 # From nugget's common.mk ARCHFLAGS; .s files are assembled with only these.
 GCC_ARCHFLAGS = ["-march=mips1", "-mabi=32", "-EL", "-fno-pic", "-mno-shared", "-mno-abicalls",

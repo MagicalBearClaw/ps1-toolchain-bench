@@ -6,26 +6,43 @@ import sys
 from pathlib import Path
 
 from . import emulator, report
-from .build import BuildError, Clang, Gcc, GccRt, Unavailable
-from .compare import Variant, check_variant, compare_pair
+from .build import Build, BuildError, Clang, Gcc, GccRt, Unavailable, check_bin
+from .compare import FormatRun, Variant, check_formats, check_variant, compare_pair
 from .config import DEFAULT_OPTS, ROOT, ConfigError, discover_tests, load_test, load_tools
 from .elfinfo import section_sizes
 from .runtime import check_parity
 
 
+NOT_USED = "not used by this test"
+
+
+def _run_formats(built: Build, spec, tools, out: Path) -> list[FormatRun]:
+    runs = []
+    for fmt, image in built.images.items():
+        if fmt == "bin":
+            runs.append(FormatRun(fmt, ran=False,
+                                  error=check_bin(image, built.elf.with_suffix(".ps-exe"))))
+            continue
+        r = emulator.run(tools.pcsx_exe, tools.bios, image, spec.timeout)
+        (out / f"emulator-{fmt}.log").write_text(r.raw, encoding="utf-8")
+        runs.append(FormatRun(fmt, True, r.stdout, r.exit_code, r.error))
+    return runs
+
+
 def _build_and_run(toolchain, spec, opt, tools) -> Variant:
     out = ROOT / "build" / spec.name / toolchain.name / opt.lstrip("-")
     try:
-        elf = toolchain.build(spec, opt, out)
+        built = toolchain.build(spec, opt, out)
     except BuildError as e:
         (out / "build.log").write_text(e.log, encoding="utf-8")
         return Variant(toolchain.name, opt, built=False,
                        error=f"build failed: {e} (see {out / 'build.log'})")
-    result = emulator.run(tools.pcsx_exe, tools.bios, elf, spec.timeout)
+    result = emulator.run(tools.pcsx_exe, tools.bios, built.elf, spec.timeout)
     (out / "emulator.log").write_text(result.raw, encoding="utf-8")
     return Variant(toolchain.name, opt, built=True, stdout=result.stdout,
                    exit_code=result.exit_code, cycles=result.cycles,
-                   sizes=section_sizes(elf), error=result.error)
+                   sizes=section_sizes(built.elf), error=result.error,
+                   formats=_run_formats(built, spec, tools, out))
 
 
 def run_test(spec, opts, toolchains, tools, enforce_thresholds) -> report.TestResult:
@@ -34,7 +51,7 @@ def run_test(spec, opts, toolchains, tools, enforce_thresholds) -> report.TestRe
         variants, problems = [], []
         for tc in toolchains:
             if tc.name not in spec.toolchains:
-                skipped.add(f"{tc.name}: not used by this test")
+                skipped.add(f"{tc.name}: {NOT_USED}")
                 continue
             try:
                 v = _build_and_run(tc, spec, opt, tools)
@@ -43,7 +60,8 @@ def run_test(spec, opts, toolchains, tools, enforce_thresholds) -> report.TestRe
                 continue
             variants.append(v)
             problems += [f"{tc.name}: {p}"
-                         for p in check_variant(v, spec.exit_code, spec.expected_stdout)]
+                         for p in check_variant(v, spec.exit_code, spec.expected_stdout)
+                         + check_formats(v)]
 
         comparison = None
         by_name = {v.toolchain: v for v in variants if v.built and not v.error}
@@ -127,6 +145,9 @@ def main(argv: list[str] | None = None) -> int:
         for o in res.opts:
             for prob in o.problems:
                 print(f"      {o.opt}: {prob}")
+        for s in res.skipped:
+            if not s.endswith(NOT_USED):
+                print(f"      skipped {s}")
 
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     out_dir = args.report_dir or ROOT / "reports" / stamp

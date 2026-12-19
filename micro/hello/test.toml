@@ -1,1 +1,3 @@
 # C hello world with nugget crt0 and printf.
+# The M2 gate: every output format does what the ELF does.
+formats = ["ps-exe", "cpe", "bin"]

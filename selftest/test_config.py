@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest import mock
 
 from ps1bench import config
-from ps1bench.build import GccRt, Unavailable
+from ps1bench.build import Clang, GccRt, Unavailable
 from ps1bench.config import TOOLCHAINS, ConfigError, Tools, load_test
 
 
@@ -30,6 +30,18 @@ class ToolchainsTest(unittest.TestCase):
                 spec(toml)
 
 
+class FormatsTest(unittest.TestCase):
+    def test_default_is_none(self):
+        self.assertEqual(spec("").formats, ())
+
+    def test_selects_formats(self):
+        self.assertEqual(spec('formats = ["cpe", "bin"]').formats, ("cpe", "bin"))
+
+    def test_rejects_unknown(self):
+        with self.assertRaises(ConfigError):
+            spec('formats = ["iso"]')
+
+
 class BuiltinsTest(unittest.TestCase):
     def tools(self, clang_bin):
         return Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=clang_bin)
@@ -45,7 +57,13 @@ class BuiltinsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             for clang_bin in (None, Path(d) / "bin"):
                 with self.subTest(clang_bin), self.assertRaises(Unavailable):
-                    GccRt(self.tools(clang_bin)).runtime_libs()
+                    GccRt(self.tools(clang_bin)).check_available()
+
+    def test_clang_is_unavailable_without_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            for clang_bin in (None, Path(d) / "bin"):
+                with self.subTest(clang_bin), self.assertRaises(Unavailable):
+                    Clang(self.tools(clang_bin)).check_available()
 
 
 if __name__ == "__main__":

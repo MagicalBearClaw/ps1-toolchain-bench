@@ -23,6 +23,16 @@ clang --target=mipsel-sony-psx -I runtime -c runtime/common/crt0/crt0.s -o crt0.
 
 The psx triple supplies the MIPS I, o32, static and no-abicalls defaults that nugget's `common.mk` passes to GCC.
 
+Link with the same scripts. The driver runs `ld.lld` and adds the compiler-rt builtins:
+
+```
+clang --target=mipsel-sony-psx -o program.elf crt0.o printf.o main.o \
+  -T runtime/nooverlay.ld -T runtime/ps-exe.ld -Wl,--gc-sections -Wl,--oformat=elf32-littlemips
+llvm-psxexe program.elf -o program.ps-exe
+```
+
+Without `--oformat`, the scripts' `OUTPUT_FORMAT("binary")` applies and the output is the PS-X EXE itself, with no symbols.
+
 ## gas parity
 
 ```

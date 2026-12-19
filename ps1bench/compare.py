@@ -7,6 +7,17 @@ METRICS = ("text", "data", "cycles")
 
 
 @dataclass
+class FormatRun:
+    """One output format besides the ELF. ran is False for a format the
+    emulator cannot load, which is only checked against another file."""
+    format: str
+    ran: bool
+    stdout: str | None = None
+    exit_code: int | None = None
+    error: str | None = None
+
+
+@dataclass
 class Variant:
     toolchain: str
     opt: str
@@ -16,6 +27,7 @@ class Variant:
     cycles: int | None = None
     sizes: dict[str, int] = field(default_factory=dict)
     error: str | None = None
+    formats: list[FormatRun] = field(default_factory=list)
 
     def metric(self, name: str) -> int | None:
         return self.cycles if name == "cycles" else self.sizes.get(name)
@@ -44,6 +56,20 @@ def check_variant(v: Variant, expected_exit: int, expected_stdout: str | None) -
         problems.append(f"exit code {v.exit_code}, expected {expected_exit}")
     if expected_stdout is not None and v.stdout != expected_stdout:
         problems.append("stdout differs from expected.txt")
+    return problems
+
+
+def check_formats(v: Variant) -> list[str]:
+    """Problems with the variant's other output formats: each must do what its ELF does."""
+    problems = []
+    for f in v.formats:
+        if f.error:
+            problems.append(f"{f.format}: {f.error}")
+        elif f.ran:
+            if f.exit_code != v.exit_code:
+                problems.append(f"{f.format}: exit code {f.exit_code}, the ELF gives {v.exit_code}")
+            if f.stdout != v.stdout:
+                problems.append(f"{f.format}: stdout differs from the ELF's")
     return problems
 
 

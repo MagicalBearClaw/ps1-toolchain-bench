@@ -7,6 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TIERS = ("micro", "suites", "examples", "hazard")
 TOOLCHAINS = ("gcc", "gcc-rt", "clang")
+# Output formats a test can ask for besides the ELF every test runs.
+FORMATS = ("ps-exe", "cpe", "bin")
 PSX_TRIPLE = "mipsel-sony-psx"
 DEFAULT_THRESHOLD_PCT = 5.0
 DEFAULT_OPTS = ("-Os", "-O2")
@@ -43,6 +45,7 @@ class TestSpec:
     timeout: float
     thresholds: dict[str, float]
     toolchains: tuple[str, ...] = TOOLCHAINS
+    formats: tuple[str, ...] = ()
     expected_stdout: str | None = field(default=None, repr=False)
 
 
@@ -75,6 +78,8 @@ def load_test(test_dir: Path) -> TestSpec:
     timeout   seconds of emulator wall time (default 60)
     toolchains  the toolchains to build with, from "gcc", "gcc-rt" and
               "clang" (default all three)
+    formats   output formats to check besides the ELF, from "ps-exe", "cpe"
+              and "bin" (default none)
     [thresholds]  text / data / cycles growth allowed against GCC, in
               percent (default 5 each)
 
@@ -105,6 +110,10 @@ def load_test(test_dir: Path) -> TestSpec:
     if not toolchains or any(tc not in TOOLCHAINS for tc in toolchains):
         raise ConfigError(f"{spec_file}: toolchains must be a non-empty list from {TOOLCHAINS}")
 
+    formats = tuple(t.get("formats", ()))
+    if any(f not in FORMATS for f in formats):
+        raise ConfigError(f"{spec_file}: formats must be a list from {FORMATS}")
+
     expected = test_dir / "expected.txt"
     return TestSpec(
         name=test_dir.relative_to(ROOT).as_posix(),
@@ -115,6 +124,7 @@ def load_test(test_dir: Path) -> TestSpec:
         timeout=float(t.get("timeout", 60)),
         thresholds=thresholds,
         toolchains=toolchains,
+        formats=formats,
         expected_stdout=expected.read_text(encoding="utf-8").replace("\r\n", "\n")
         if expected.is_file() else None,
     )

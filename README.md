@@ -2,9 +2,11 @@
 
 A differential test and benchmark harness for PlayStation 1 toolchains. It compiles the same C source with nugget's GCC 16.2 and with the [PS1 LLVM fork](https://github.com/MagicalBearClaw/llvm-project-ps1-mips), runs both headless in PCSX-Redux, and compares their output, exit code, size and cycles.
 
-GCC is the baseline. Until the clang pipeline lands (M2, MIC-31), the clang variants are skipped, and each test is checked against its own expected output.
+GCC is the baseline. The `clang` variant uses only the fork's tools: clang, its integrated assembler, lld, compiler-rt and `llvm-psxexe`.
 
-A third variant, `gcc-rt`, links GCC's objects with the fork's compiler-rt builtins instead of libgcc, so any difference from `gcc` comes from the runtime library. It needs `ninja builtins` in the LLVM build directory and is skipped without it.
+A third variant, `gcc-rt`, links GCC's objects with the fork's compiler-rt builtins instead of libgcc, so any difference from `gcc` comes from the runtime library.
+
+The `clang` and `gcc-rt` variants need `ninja clang lld builtins llvm-objcopy llvm-psxexe` in the LLVM build directory. Without `[clang]` in `tools.toml`, or without the builtins, they are skipped, and `run` says so.
 
 ## Setup
 
@@ -32,6 +34,7 @@ A test **fails** when:
 - it times out;
 - its exit code differs from `exit_code`;
 - its stdout differs from `expected.txt`;
+- another output format it asks for does not do what its ELF does;
 - the GCC and clang variants differ in stdout or exit code;
 - with `--enforce-thresholds`, clang's text, data or cycles grow past the test's threshold compared with GCC.
 
@@ -45,6 +48,7 @@ runtime = "nugget"     # nugget crt0 + printf; "none" = the sources define _star
 exit_code = 0          # what the program passes to pcsx_exit()
 timeout = 60           # seconds of emulator wall time
 toolchains = ["gcc", "gcc-rt", "clang"]  # which variants to build
+formats = ["ps-exe", "cpe", "bin"]       # also check these formats (default: none)
 
 [thresholds]           # growth allowed against GCC, in percent (default 5)
 text = 5
@@ -54,9 +58,21 @@ cycles = 5
 
 An `expected.txt` next to it holds the exact expected stdout. C tests include `bench.h`, which provides nugget's `ramsyscall_printf` and `bench_exit(code)`.
 
+### Output formats
+
+Every test runs its ELF. `formats` adds others, for each variant and `-O` level:
+
+| Format | Made with | Check |
+|---|---|---|
+| `ps-exe` | `ps-exe.ld`, then `llvm-psxexe` (clang) or `objcopy` (GCC) | Runs in PCSX-Redux; same stdout and exit code as the ELF |
+| `cpe` | `cpe.ld`, then `objcopy -O binary` | The same |
+| `bin` | `ps-exe.ld`, then `objcopy -O binary` without the EXE header | Same bytes as the PS-X EXE after its header. PCSX-Redux cannot load it: a `.bin` does not say where it goes |
+
+`micro/hello` checks all three.
+
 ## What is measured
 
-- **Build.** The GCC variant uses nugget's `common.mk` flags, plus `-msoft-float` and `-lgcc`. Without `-msoft-float`, GCC emits FPU instructions for float code, and the R3000A has no FPU. It links the crt0, `printf` and `ps-exe.ld` in [runtime/](runtime/README.md), which are nugget's files copied unchanged with their MIT licence. The clang variant will link the same files (MIC-31).
+- **Build.** The GCC variant uses nugget's `common.mk` flags, plus `-msoft-float` and `-lgcc`. Without `-msoft-float`, GCC emits FPU instructions for float code, and the R3000A has no FPU. It links the crt0, `printf` and `ps-exe.ld` in [runtime/](runtime/README.md), which are nugget's files copied unchanged with their MIT licence. The clang variant assembles and links the same files. It uses the matching flags that the psx triple does not already imply.
 - **Size.** Sizes come from the ELF:
   - text is the executable sections;
   - data is the other loaded sections;
