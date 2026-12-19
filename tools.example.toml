@@ -14,3 +14,8 @@ bios = "G:/git/ps1-tools/pcsx-redux-31613/openbios.bin"
 # `bench runtime`. Both variants need its compiler-rt builtins
 # (`ninja builtins`) and are skipped without them.
 bin = "G:/git/llvm-project-ps1-mips/build/bin"
+
+[zig]
+# The PS1 Zig fork, built by its ps1\scripts\build-zig.ps1. Tests with .zig
+# sources are skipped without it.
+exe = "G:/git/zig-ps1/build/stage3/bin/zig.exe"

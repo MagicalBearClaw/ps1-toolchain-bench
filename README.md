@@ -6,6 +6,8 @@ GCC is the baseline. The `clang` variant uses only the fork's tools: clang, its 
 
 A third variant, `gcc-rt`, links GCC's objects with the fork's compiler-rt builtins instead of libgcc, so any difference from `gcc` comes from the runtime library.
 
+Tests can also have Zig sources, built with the [PS1 Zig fork](https://github.com/MagicalBearClaw/zig-ps1). Every variant links the same Zig object with its own C objects and runtime library. `-Os` means `ReleaseSmall` and `-O2` means `ReleaseFast`. Without `[zig]` in `tools.toml` these tests are skipped.
+
 The `clang` and `gcc-rt` variants need `ninja clang lld builtins llvm-objcopy llvm-psxexe` in the LLVM build directory. Without `[clang]` in `tools.toml`, or without the builtins, they are skipped, and `run` says so.
 
 ## Setup
@@ -40,10 +42,10 @@ A test **fails** when:
 
 ## Tests
 
-The four tiers are `micro/`, `suites/` (CoreMark, Dhrystone), `examples/` (nugget, PSn00bSDK) and `hazard/`. A test is a directory under a tier with a `test.toml`. Every key in it is optional:
+The five tiers are `micro/`, `suites/` (CoreMark, Dhrystone), `examples/` (nugget, PSn00bSDK), `hazard/` and `zig/`. A test is a directory under a tier with a `test.toml`. Every key in it is optional:
 
 ```toml
-sources = ["main.c"]   # default: every .c and .s file in the directory
+sources = ["main.c"]   # default: every .c, .s and .zig file in the directory
 runtime = "nugget"     # nugget crt0 + printf; "none" = the sources define _start
 exit_code = 0          # what the program passes to pcsx_exit()
 timeout = 60           # seconds of emulator wall time
@@ -57,6 +59,8 @@ cycles = 5
 ```
 
 An `expected.txt` next to it holds the exact expected stdout. C tests include `bench.h`, which provides nugget's `ramsyscall_printf` and `bench_exit(code)`.
+
+`zig/c-abi` checks the o32 calling convention between Zig and C in both directions: scalars, 64-bit values, soft floats, structs and unions of many sizes, returned aggregates and variadic calls. Its `types.h` and `abi.zig` hold the same list of types.
 
 ### Output formats
 

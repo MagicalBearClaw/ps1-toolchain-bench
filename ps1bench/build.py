@@ -1,5 +1,6 @@
 """Build a test with one toolchain at one -O level."""
 
+import os
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -29,6 +30,11 @@ GCC_CFLAGS = ["-ffunction-sections", "-fdata-sections", "-mno-gpopt", "-fomit-fr
 # clang never fuses volatile loads, so it needs no option for that.
 CLANG_CFLAGS = ["-ffunction-sections", "-fdata-sections", "-fno-builtin", "-fno-strict-aliasing",
                 "-Wno-attributes", "-g"]
+# Zig's equivalents of the harness's -O levels. The psx target's defaults cover
+# the rest. -fstrip: the debug information is not used.
+ZIG_TARGET = ["-target", "mipsel-psx"]
+ZIG_FLAGS = ["-ffunction-sections", "-fdata-sections", "-fstrip"]
+ZIG_MODES = {"-O0": "Debug", "-Os": "ReleaseSmall", "-O2": "ReleaseFast"}
 NUGGET_RUNTIME = [CRT0, PRINTF]
 EXE_HEADER_SIZE = 2048
 EXE_HEADER_SECTION = ".PSX_EXE_Header"
@@ -44,10 +50,10 @@ class Unavailable(Exception):
     """The toolchain cannot build this variant yet; the variant is skipped."""
 
 
-def _run(cmd: list[str], log: list[str]) -> None:
+def _run(cmd: list[str], log: list[str], env: dict[str, str] | None = None) -> None:
     log.append(" ".join(cmd))
     proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace",
-                          stdin=subprocess.DEVNULL)
+                          stdin=subprocess.DEVNULL, env=env)
     if proc.stdout or proc.stderr:
         log.append(proc.stdout + proc.stderr)
     if proc.returncode != 0:
@@ -72,9 +78,32 @@ def check_bin(binary: Path, exe: Path) -> str | None:
     return None
 
 
+def zig_cmd(tools: Tools, src: Path, obj: Path, opt: str) -> list[str]:
+    """Compile a .zig file with the Zig fork."""
+    if tools.zig_exe is None:
+        raise Unavailable("no [zig] exe in tools.toml")
+    if opt not in ZIG_MODES:
+        raise Unavailable(f"Zig has no equivalent of {opt}")
+    return [str(tools.zig_exe), "build-obj", *ZIG_TARGET, "-O", ZIG_MODES[opt], *ZIG_FLAGS,
+            f"-femit-bin={obj}", str(src)]
+
+
+def _zig_env() -> dict[str, str]:
+    """Keep Zig's caches in build/."""
+    cache = str(ROOT / "build" / "zig-cache")
+    return {**os.environ, "ZIG_GLOBAL_CACHE_DIR": cache, "ZIG_LOCAL_CACHE_DIR": cache}
+
+
 class Toolchain:
-    """Compile, link and convert a test. Subclasses supply the commands."""
+    """Compile, link and convert a test. Subclasses supply the commands.
+
+    They build the C and assembly sources. Zig sources are always built by the
+    Zig fork, so they are linked with each toolchain's objects in turn.
+    """
     name: str
+
+    def __init__(self, tools: Tools):
+        self.tools = tools
 
     def check_available(self) -> None:
         """Raise Unavailable if the toolchain is missing something."""
@@ -102,7 +131,10 @@ class Toolchain:
         log, objs = [], []
         for i, src in enumerate(sources):
             obj = out / f"{i:02d}-{src.stem}.o"
-            _run(self.compile_cmd(src, obj, opt), log)
+            if src.suffix == ".zig":
+                _run(zig_cmd(self.tools, src, obj, opt), log, _zig_env())
+            else:
+                _run(self.compile_cmd(src, obj, opt), log)
             objs.append(str(obj))
 
         elf, exe = out / "test.elf", out / "test.ps-exe"
@@ -131,6 +163,7 @@ class Gcc(Toolchain):
     name = "gcc"
 
     def __init__(self, tools: Tools):
+        super().__init__(tools)
         self.prefix = tools.gcc_prefix
 
     def runtime_libs(self) -> list[str]:
@@ -174,10 +207,6 @@ class GccRt(Gcc):
     """
     name = "gcc-rt"
 
-    def __init__(self, tools: Tools):
-        super().__init__(tools)
-        self.tools = tools
-
     def check_available(self) -> None:
         _need_builtins(self.tools)
 
@@ -191,9 +220,6 @@ class Clang(Toolchain):
     It builds the same crt0 and links with the same scripts as GCC.
     """
     name = "clang"
-
-    def __init__(self, tools: Tools):
-        self.tools = tools
 
     def check_available(self) -> None:
         if self.tools.clang_bin is None:
