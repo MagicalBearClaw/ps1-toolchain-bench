@@ -1,0 +1,4 @@
+# std.atomic.Value and the atomic builtins (MIC-37). They become calls into the
+# runtime library, which masks interrupts. libgcc has none, so there is no gcc
+# variant; gcc-zig uses Zig's own compiler_rt, the others LLVM's.
+toolchains = ["gcc-rt", "gcc-zig", "clang"]

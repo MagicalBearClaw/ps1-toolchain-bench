@@ -2,5 +2,5 @@
 # that mask interrupts. libgcc has none, so the gcc variant cannot link; gcc-rt
 # runs GCC's code against compiler-rt. The program checks itself and exits
 # with the number of failures.
-toolchains = ["gcc-rt", "clang"]
+toolchains = ["gcc-rt", "gcc-zig", "clang"]
 timeout = 120

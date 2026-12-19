@@ -88,6 +88,20 @@ def zig_cmd(tools: Tools, src: Path, obj: Path, opt: str) -> list[str]:
             f"-femit-bin={obj}", str(src)]
 
 
+def build_zig_runtime(tools: Tools, opt: str, out: Path, log: list[str]) -> Path:
+    """Build Zig's compiler_rt, which Zig otherwise links into each program itself."""
+    if tools.zig_exe is None:
+        raise Unavailable("no [zig] exe in tools.toml")
+    if opt not in ZIG_MODES:
+        raise Unavailable(f"Zig has no equivalent of {opt}")
+    out.mkdir(parents=True, exist_ok=True)
+    lib = out / "libcompiler_rt.a"
+    _run([str(tools.zig_exe), "build-lib", *ZIG_TARGET, "-O", ZIG_MODES[opt], *ZIG_FLAGS,
+          "-fno-compiler-rt", "--name", "compiler_rt", f"-femit-bin={lib}",
+          str(tools.zig_lib / "compiler_rt.zig")], log, zig_env())
+    return lib
+
+
 def zig_env() -> dict[str, str]:
     """Keep Zig's caches in build/."""
     cache = str(ROOT / "build" / "zig-cache")
@@ -107,6 +121,9 @@ class Toolchain:
 
     def check_available(self) -> None:
         """Raise Unavailable if the toolchain is missing something."""
+
+    def prepare_runtime(self, opt: str, out: Path, log: list[str]) -> None:
+        """Build the runtime library, for a toolchain that has no ready one."""
 
     def compile_cmd(self, src: Path, obj: Path, opt: str) -> list[str]:
         raise NotImplementedError
@@ -137,6 +154,7 @@ class Toolchain:
                 _run(self.compile_cmd(src, obj, opt), log)
             objs.append(str(obj))
 
+        self.prepare_runtime(opt, out, log)
         elf, exe = out / "test.elf", out / "test.ps-exe"
         _run(self.link_cmd(objs, elf, LDSCRIPTS, opt), log)
         _run(self.exe_cmd(elf, exe), log)
@@ -212,6 +230,20 @@ class GccRt(Gcc):
 
     def runtime_libs(self) -> list[str]:
         return [str(self.tools.clang_builtins)]
+
+
+class GccZig(Gcc):
+    """GCC's code linked with the Zig fork's compiler_rt instead of libgcc.
+
+    Like gcc-rt, it checks a runtime library alone.
+    """
+    name = "gcc-zig"
+
+    def prepare_runtime(self, opt: str, out: Path, log: list[str]) -> None:
+        self.lib = build_zig_runtime(self.tools, opt, out, log)
+
+    def runtime_libs(self) -> list[str]:
+        return [str(self.lib)]
 
 
 class Clang(Toolchain):
