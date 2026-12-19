@@ -1,11 +1,11 @@
-"""Command line: bench run / bench list / bench runtime."""
+"""Command line: bench run / list / runtime / zig-build."""
 
 import argparse
 import datetime
 import sys
 from pathlib import Path
 
-from . import emulator, report
+from . import emulator, report, zigbuild
 from .build import Build, BuildError, Clang, Gcc, GccRt, Unavailable, check_bin
 from .compare import FormatRun, Variant, check_formats, check_variant, compare_pair
 from .config import DEFAULT_OPTS, ROOT, ConfigError, discover_tests, load_test, load_tools
@@ -103,6 +103,18 @@ def _runtime(tools) -> int:
     return 1 if differ else 0
 
 
+def _zig_build(tools) -> int:
+    missing = [name for name, path in (("zig", tools.zig_exe), ("clang", tools.clang_bin))
+               if path is None]
+    if missing:
+        raise ConfigError(f"bench zig-build needs [{missing[0]}] in tools.toml")
+    failed = 0
+    for name, problem in zigbuild.check(tools, ROOT / "build" / "zig-build"):
+        print(f"{'FAIL' if problem else 'PASS'}  {name}" + (f"\n      {problem}" if problem else ""))
+        failed += problem is not None
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="bench", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -118,6 +130,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="fail tests whose size or cycles are over threshold")
     rt = sub.add_parser("runtime", help="check that clang assembles runtime/ the way gas does")
     rt.add_argument("--tools", type=Path, default=ROOT / "tools.toml")
+    zb = sub.add_parser("zig-build", help="check the psx Zig package with examples/zig-hello")
+    zb.add_argument("--tools", type=Path, default=ROOT / "tools.toml")
     args = p.parse_args(argv)
 
     try:
@@ -127,6 +141,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "runtime":
             return _runtime(load_tools(args.tools))
+        if args.cmd == "zig-build":
+            return _zig_build(load_tools(args.tools))
 
         tools = load_tools(args.tools)
         specs = [load_test(t) for t in _select(args.tests)]

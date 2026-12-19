@@ -25,6 +25,7 @@ python -I bench.py run micro                # a whole tier
 python -I bench.py run micro/hello --opt O2
 python -I bench.py run --enforce-thresholds # also fail on size or cycle growth
 python -I bench.py runtime                  # clang vs gas on the runtime's assembly
+python -I bench.py zig-build                # the psx Zig package, see "Zig programs"
 ```
 
 - `run` prints PASS or FAIL for each test and exits with 1 if any test failed.
@@ -73,6 +74,25 @@ Every test runs its ELF. `formats` adds others, for each variant and `-O` level:
 | `bin` | `ps-exe.ld`, then `objcopy -O binary` without the EXE header | Same bytes as the PS-X EXE after its header. PCSX-Redux cannot load it: a `.bin` does not say where it goes |
 
 `micro/hello` checks all three.
+
+## Zig programs
+
+This repository is also a Zig package, `psx`, that lets `zig build` make PS1 programs. It needs the [PS1 Zig fork](https://github.com/MagicalBearClaw/zig-ps1), and the [PS1 LLVM fork](https://github.com/MagicalBearClaw/llvm-project-ps1-mips)'s `llvm-psxexe` and `llvm-objcopy`. [examples/zig-hello](examples/zig-hello) is a complete project:
+
+```
+cd examples/zig-hello
+zig build -Dllvm-bin=G:/git/llvm-project-ps1-mips/build/bin                # zig-out/bin/hello.ps-exe
+zig build -Dllvm-bin=... -Doutput=cpe -Doptimize=small                     # or elf, exe, bin
+zig build run -Dllvm-bin=... -Dpcsx-redux=<pcsx-redux.exe> -Dbios=<file>   # arguments after -- go to PCSX-Redux
+```
+
+The tools are also found in `PATH`; then `-Dllvm-bin` and `-Dpcsx-redux` are not needed.
+
+- The program starts in nugget's crt0, which calls `export fn main`. It is linked with nugget's `ps-exe.ld` (`cpe.ld` for a CPE).
+- There is no SDK in the package: the example calls the BIOS itself.
+- To use it elsewhere, run `zig fetch --save git+https://github.com/MagicalBearClaw/ps1-toolchain-bench` and `@import("psx")` in `build.zig`.
+
+`python -I bench.py zig-build` builds the example in every format and optimize mode and runs it in PCSX-Redux.
 
 ## What is measured
 
