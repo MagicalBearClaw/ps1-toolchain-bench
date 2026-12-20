@@ -2,3 +2,4 @@
 # runtime library, which masks interrupts. libgcc has none, so there is no gcc
 # variant; gcc-zig uses Zig's own compiler_rt, the others LLVM's.
 toolchains = ["gcc-rt", "gcc-zig", "clang"]
+opts = ["O0", "Osafe", "Os", "O2"]

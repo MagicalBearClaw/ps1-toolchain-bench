@@ -1,0 +1,4 @@
+# @divTrunc by zero with safety checks off and on (MIC-39). Only Zig's compiler_rt has all the
+# functions Zig code needs, such as memcpy.
+toolchains = ["gcc-zig"]
+opts = ["O0", "Osafe", "Os", "O2"]
