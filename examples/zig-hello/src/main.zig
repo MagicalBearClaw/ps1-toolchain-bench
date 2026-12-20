@@ -4,15 +4,19 @@
 ///
 /// Like any o32 function, the BIOS may use the 16 bytes at its caller's $sp.
 /// Zig does not know that this assembly makes a call, so it reserves them here.
+/// It may also change every register passed in: "+" tells the optimizer so.
 fn putchar(char: u8) void {
+    var table: u32 = 0xa0;
+    var function: u32 = 0x3c;
+    var argument: u32 = char;
     asm volatile (
         \\addiu $sp, $sp, -16
         \\jalr %[table]
         \\addiu $sp, $sp, 16
+        : [table] "+{$10}" (table),
+          [function] "+{$9}" (function),
+          [argument] "+{$4}" (argument),
         :
-        : [table] "{$10}" (@as(u32, 0xa0)),
-          [function] "{$9}" (@as(u32, 0x3c)),
-          [char] "{$4}" (@as(u32, char)),
         : .{
           .memory = true,
           .hi = true,
