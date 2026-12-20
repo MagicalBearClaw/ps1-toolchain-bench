@@ -34,7 +34,7 @@ CLANG_CFLAGS = ["-ffunction-sections", "-fdata-sections", "-fno-builtin", "-fno-
 # the rest. -fstrip: the debug information is not used.
 ZIG_TARGET = ["-target", "mipsel-psx"]
 ZIG_FLAGS = ["-ffunction-sections", "-fdata-sections", "-fstrip"]
-ZIG_MODES = {"-O0": "Debug", "-Os": "ReleaseSmall", "-O2": "ReleaseFast"}
+ZIG_MODES = {"-O0": "Debug", "-Osafe": "ReleaseSafe", "-Os": "ReleaseSmall", "-O2": "ReleaseFast"}
 NUGGET_RUNTIME = [CRT0, PRINTF]
 EXE_HEADER_SIZE = 2048
 EXE_HEADER_SECTION = ".PSX_EXE_Header"
@@ -78,14 +78,22 @@ def check_bin(binary: Path, exe: Path) -> str | None:
     return None
 
 
+def c_opt(opt: str) -> str:
+    """The C compilers' option for a level: only Zig has a safe mode."""
+    return "-O2" if opt == "-Osafe" else opt
+
+
 def zig_cmd(tools: Tools, src: Path, obj: Path, opt: str) -> list[str]:
-    """Compile a .zig file with the Zig fork."""
+    """Compile a .zig file with the Zig fork. It can import include/bench.zig as "bench"."""
     if tools.zig_exe is None:
         raise Unavailable("no [zig] exe in tools.toml")
     if opt not in ZIG_MODES:
         raise Unavailable(f"Zig has no equivalent of {opt}")
-    return [str(tools.zig_exe), "build-obj", *ZIG_TARGET, "-O", ZIG_MODES[opt], *ZIG_FLAGS,
-            f"-femit-bin={obj}", str(src)]
+    # These options are per module and have to come before its -M.
+    flags = [*ZIG_TARGET, "-O", ZIG_MODES[opt], *ZIG_FLAGS]
+    return [str(tools.zig_exe), "build-obj", f"-femit-bin={obj}",
+            *flags, "--dep", "bench", f"-Mroot={src}",
+            *flags, f"-Mbench={INCLUDE / 'bench.zig'}"]
 
 
 def build_zig_runtime(tools: Tools, opt: str, out: Path, log: list[str]) -> Path:
@@ -151,12 +159,12 @@ class Toolchain:
             if src.suffix == ".zig":
                 _run(zig_cmd(self.tools, src, obj, opt), log, zig_env())
             else:
-                _run(self.compile_cmd(src, obj, opt), log)
+                _run(self.compile_cmd(src, obj, c_opt(opt)), log)
             objs.append(str(obj))
 
         self.prepare_runtime(opt, out, log)
         elf, exe = out / "test.elf", out / "test.ps-exe"
-        _run(self.link_cmd(objs, elf, LDSCRIPTS, opt), log)
+        _run(self.link_cmd(objs, elf, LDSCRIPTS, c_opt(opt)), log)
         _run(self.exe_cmd(elf, exe), log)
         built = Build(elf)
         if "ps-exe" in spec.formats:
@@ -164,7 +172,7 @@ class Toolchain:
         if "cpe" in spec.formats:
             # cpe.ld puts the CPE header in the image, as ps-exe.ld does.
             cpe_elf, cpe = out / "test-cpe.elf", out / "test.cpe"
-            _run(self.link_cmd(objs, cpe_elf, CPE_LDSCRIPTS, opt), log)
+            _run(self.link_cmd(objs, cpe_elf, CPE_LDSCRIPTS, c_opt(opt)), log)
             _run([*self.objcopy(), "-O", "binary", str(cpe_elf), str(cpe)], log)
             built.images["cpe"] = cpe
         if "bin" in spec.formats:

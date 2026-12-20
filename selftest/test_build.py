@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ps1bench.build import EXE_HEADER_SIZE, Unavailable, check_bin, zig_cmd
+from ps1bench.build import EXE_HEADER_SIZE, Unavailable, c_opt, check_bin, zig_cmd
 from ps1bench.config import Tools
 
 
@@ -27,10 +27,21 @@ class ZigCmdTest(unittest.TestCase):
         return zig_cmd(tools, Path("t.zig"), Path("t.o"), opt)
 
     def test_maps_the_level_to_a_mode(self):
-        for opt, mode in (("-O0", "Debug"), ("-Os", "ReleaseSmall"), ("-O2", "ReleaseFast")):
+        for opt, mode in (("-O0", "Debug"), ("-Osafe", "ReleaseSafe"),
+                          ("-Os", "ReleaseSmall"), ("-O2", "ReleaseFast")):
             with self.subTest(opt):
                 cmd = self.cmd(opt)
                 self.assertEqual(cmd[cmd.index("-O") + 1], mode)
+
+    def test_root_module_comes_first_and_can_import_bench(self):
+        cmd = self.cmd("-Os")
+        modules = [a for a in cmd if a.startswith("-M")]
+        self.assertEqual(modules[0], "-Mroot=t.zig")
+        self.assertTrue(modules[1].startswith("-Mbench="))
+        self.assertLess(cmd.index("--dep"), cmd.index(modules[0]))
+
+    def test_c_code_uses_o2_in_safe_mode(self):
+        self.assertEqual([c_opt(o) for o in ("-O0", "-Osafe", "-O2")], ["-O0", "-O2", "-O2"])
 
     def test_unavailable_without_zig_or_mode(self):
         with self.assertRaises(Unavailable):

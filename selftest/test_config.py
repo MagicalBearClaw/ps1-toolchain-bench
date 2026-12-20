@@ -5,7 +5,7 @@ from unittest import mock
 
 from ps1bench import config
 from ps1bench.build import Clang, GccRt, Unavailable
-from ps1bench.config import TOOLCHAINS, ConfigError, Tools, load_test
+from ps1bench.config import DEFAULT_OPTS, TOOLCHAINS, ConfigError, Tools, load_test
 
 
 def spec(toml):
@@ -40,6 +40,18 @@ class FormatsTest(unittest.TestCase):
     def test_rejects_unknown(self):
         with self.assertRaises(ConfigError):
             spec('formats = ["iso"]')
+
+
+class OptsTest(unittest.TestCase):
+    def test_default(self):
+        self.assertEqual(spec("").opts, DEFAULT_OPTS)
+
+    def test_selects_levels_with_or_without_the_dash(self):
+        self.assertEqual(spec('opts = ["O0", "-Osafe"]').opts, ("-O0", "-Osafe"))
+
+    def test_rejects_empty(self):
+        with self.assertRaises(ConfigError):
+            spec("opts = []")
 
 
 class BuiltinsTest(unittest.TestCase):

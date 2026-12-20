@@ -6,7 +6,7 @@ GCC is the baseline. The `clang` variant uses only the fork's tools: clang, its 
 
 A third variant, `gcc-rt`, links GCC's objects with the fork's compiler-rt builtins instead of libgcc, so any difference from `gcc` comes from the runtime library. `gcc-zig` does the same with the Zig fork's `compiler_rt`.
 
-Tests can also have Zig sources, built with the [PS1 Zig fork](https://github.com/MagicalBearClaw/zig-ps1). Every variant links the same Zig object with its own C objects and runtime library. `-Os` means `ReleaseSmall` and `-O2` means `ReleaseFast`. Without `[zig]` in `tools.toml` these tests and the `gcc-zig` variant are skipped.
+Tests can also have Zig sources, built with the [PS1 Zig fork](https://github.com/MagicalBearClaw/zig-ps1). Every variant links the same Zig object with its own C objects and runtime library. `-O0`, `-Os` and `-O2` mean `Debug`, `ReleaseSmall` and `ReleaseFast`. `-Osafe` means `ReleaseSafe`, with the C code at `-O2`. Without `[zig]` in `tools.toml` these tests and the `gcc-zig` variant are skipped.
 
 The `clang` and `gcc-rt` variants need `ninja clang lld builtins llvm-objcopy llvm-psxexe` in the LLVM build directory. Without `[clang]` in `tools.toml`, or without the builtins, they are skipped, and `run` says so.
 
@@ -20,7 +20,7 @@ The `clang` and `gcc-rt` variants need `ninja clang lld builtins llvm-objcopy ll
 
 ```
 python -I bench.py list
-python -I bench.py run                      # every test, at -Os and -O2
+python -I bench.py run                      # every test, at its own levels
 python -I bench.py run micro                # a whole tier
 python -I bench.py run micro/hello --opt O2
 python -I bench.py run --enforce-thresholds # also fail on size or cycle growth
@@ -52,6 +52,7 @@ runtime = "nugget"     # nugget crt0 + printf; "none" = the sources define _star
 exit_code = 0          # what the program passes to pcsx_exit()
 timeout = 60           # seconds of emulator wall time
 toolchains = ["gcc", "gcc-rt", "gcc-zig", "clang"]  # which variants to build
+opts = ["O0", "Osafe", "Os", "O2"]       # levels to build at (default: Os and O2)
 formats = ["ps-exe", "cpe", "bin"]       # also check these formats (default: none)
 
 [thresholds]           # growth allowed against GCC, in percent (default 5)
@@ -61,6 +62,14 @@ cycles = 5
 ```
 
 An `expected.txt` next to it holds the exact expected stdout. C tests include `bench.h`, which provides nugget's `ramsyscall_printf` and `bench_exit(code)`.
+
+The `zig/` tests run in all four Zig modes. They can import `include/bench.zig` as `bench`: BIOS calls, `print`, `exit`, a panic handler, and `hide`, which hides a value from the optimizer.
+
+`zig/hello` prints through BIOS `putchar` and `std.fmt`.
+
+`zig/smoke` runs integer, float, struct, slice and `align(1)` operations on the PS1 and compares each result with the compiler's own compile-time result.
+
+`zig/div-zero` checks `@divTrunc` by zero: `break 7` without safety checks, a panic with them.
 
 `zig/c-abi` checks the o32 calling convention between Zig and C in both directions: scalars, 64-bit values, soft floats, structs and unions of many sizes, returned aggregates and variadic calls. Its `types.h` and `abi.zig` hold the same list of types.
 

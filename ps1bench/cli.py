@@ -9,7 +9,7 @@ from . import emulator, hazards, report, zigbuild
 from .build import (ZIG_MODES, Build, BuildError, Clang, Gcc, GccRt, GccZig, Unavailable,
                     build_zig_runtime, check_bin)
 from .compare import FormatRun, Variant, check_formats, check_variant, compare_pair
-from .config import DEFAULT_OPTS, ROOT, ConfigError, discover_tests, load_test, load_tools
+from .config import ROOT, ConfigError, discover_tests, load_test, load_tools, opt_flag
 from .elfinfo import section_sizes
 from .runtime import check_parity
 
@@ -143,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("tests", nargs="*", help="test or tier names (default: all)")
     r.add_argument("--opt", action="append",
                    help="optimization level such as Os or O2 (or --opt=-O2), "
-                        "repeatable (default: Os and O2)")
+                        "repeatable (default: the test's opts, else Os and O2)")
     r.add_argument("--tools", type=Path, default=ROOT / "tools.toml")
     r.add_argument("--report-dir", type=Path)
     r.add_argument("--enforce-thresholds", action="store_true",
@@ -179,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
     toolchains = [Gcc(tools), GccRt(tools), GccZig(tools), Clang(tools)]
     results = []
     for spec in specs:
-        opts = [o if o.startswith("-") else "-" + o for o in args.opt or DEFAULT_OPTS]
+        opts = [opt_flag(o) for o in args.opt] if args.opt else spec.opts
         res = run_test(spec, opts, toolchains, tools,
                        args.enforce_thresholds)
         results.append(res)

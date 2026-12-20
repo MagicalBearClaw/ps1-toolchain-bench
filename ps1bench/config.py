@@ -41,6 +41,11 @@ class Tools:
         return found[-1] if found else None
 
 
+def opt_flag(name: str) -> str:
+    """Accept a level as O2 or -O2."""
+    return name if name.startswith("-") else "-" + name
+
+
 @dataclass
 class TestSpec:
     name: str
@@ -52,6 +57,7 @@ class TestSpec:
     thresholds: dict[str, float]
     toolchains: tuple[str, ...] = TOOLCHAINS
     formats: tuple[str, ...] = ()
+    opts: tuple[str, ...] = DEFAULT_OPTS
     expected_stdout: str | None = field(default=None, repr=False)
 
 
@@ -89,6 +95,8 @@ def load_test(test_dir: Path) -> TestSpec:
               "gcc-zig" and "clang" (default all)
     formats   output formats to check besides the ELF, from "ps-exe", "cpe"
               and "bin" (default none)
+    opts      levels to build at, such as "O0" or "Os". "Osafe" is -O2 for C
+              and ReleaseSafe for Zig (default "Os" and "O2")
     [thresholds]  text / data / cycles growth allowed against GCC, in
               percent (default 5 each)
 
@@ -123,6 +131,10 @@ def load_test(test_dir: Path) -> TestSpec:
     if any(f not in FORMATS for f in formats):
         raise ConfigError(f"{spec_file}: formats must be a list from {FORMATS}")
 
+    opts = tuple(opt_flag(o) for o in t.get("opts", DEFAULT_OPTS))
+    if not opts:
+        raise ConfigError(f"{spec_file}: opts must not be empty")
+
     expected = test_dir / "expected.txt"
     return TestSpec(
         name=test_dir.relative_to(ROOT).as_posix(),
@@ -134,6 +146,7 @@ def load_test(test_dir: Path) -> TestSpec:
         thresholds=thresholds,
         toolchains=toolchains,
         formats=formats,
+        opts=opts,
         expected_stdout=expected.read_text(encoding="utf-8").replace("\r\n", "\n")
         if expected.is_file() else None,
     )
