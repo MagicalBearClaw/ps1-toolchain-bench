@@ -24,6 +24,8 @@ python -I bench.py run                      # every test, at its own levels
 python -I bench.py run micro                # a whole tier
 python -I bench.py run micro/hello --opt O2
 python -I bench.py run --enforce-thresholds # also fail on size or cycle growth
+python -I bench.py report                   # the newest run against baseline/
+python -I bench.py report --save            # make the newest run the baseline
 python -I bench.py runtime                  # clang vs gas on the runtime's assembly
 python -I bench.py zig-build                # the psx Zig package, see "Zig programs"
 python -I bench.py hazards [files]          # look for MIPS I hazards in compiled code
@@ -125,7 +127,25 @@ It follows branches. Without arguments it checks LLVM's psx compiler-rt and Zig'
   - bss is the NOBITS sections.
 
   The 2048-byte PS-X EXE header and nugget's `PADD` padding at the end of `.data` are not counted.
+- **Code.** For each variant, GNU objdump lists the test's own C functions as they were linked, each cut to its symbol's size. The runtime libraries, assembly and Zig sources are not counted. The report gives, for GCC and clang:
+  - instructions and NOPs;
+  - filled delay slots: the share of branch and jump delay slots that hold something other than a NOP;
+  - load NOPs: NOPs right after a load, `mfc0`, `mfc2` or `cfc2`;
+  - HI/LO NOPs: NOPs within two instructions after `mfhi` or `mflo`.
+
+  A NOP in a delay slot counts only as an empty slot.
 - **Cycles.** PCSX-Redux runs with the interpreter, which gives the same count on every run. Counting starts when the BIOS reaches the shell and stops when the program calls `pcsx_exit()` (see `ps1bench/lua/cycles.lua`).
+
+## Baseline
+
+`baseline/` holds a committed run at `-Os` and `-O2`, made before the M5 optimization work. Each M5 change is measured against it:
+
+```
+python -I bench.py run --opt Os --opt O2
+python -I bench.py report
+```
+
+`report` prints every test and level of the run, and writes it to `against-baseline.md` next to the run: clang's size and cycles against GCC, the code metrics, and how clang's text, cycles and NOPs changed since the baseline. A test the baseline does not have says `new`. When a change is merged, or tests are added, `report --save` replaces the baseline with the newest run; commit `baseline/` with it.
 
 ## Self-tests
 

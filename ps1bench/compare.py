@@ -28,6 +28,7 @@ class Variant:
     sizes: dict[str, int] = field(default_factory=dict)
     error: str | None = None
     formats: list[FormatRun] = field(default_factory=list)
+    code: dict[str, int] = field(default_factory=dict)  # CodeStats of the test's C code
 
     def metric(self, name: str) -> int | None:
         return self.cycles if name == "cycles" else self.sizes.get(name)
