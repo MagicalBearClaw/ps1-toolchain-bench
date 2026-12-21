@@ -152,6 +152,12 @@ def _report(path: Path | None, save: bool) -> int:
         if failed := [r["name"] for r in run if r["status"] != "PASS"]:
             raise ConfigError(f"{path} has failing tests, not saved: {', '.join(failed)}")
         BASELINE.mkdir(exist_ok=True)
+        # The test passed, so its output is expected.txt: leave it out.
+        for o in (o for r in run for o in r["opts"]):
+            for v in o["variants"]:
+                v.pop("stdout", None)
+                for f in v["formats"]:
+                    f.pop("stdout", None)
         (BASELINE / "report.json").write_text(json.dumps(run, indent=2) + "\n",
                                               encoding="utf-8", newline="\n")
         (BASELINE / "report.md").write_text(report.render_run(run), encoding="utf-8",
