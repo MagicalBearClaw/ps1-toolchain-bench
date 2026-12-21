@@ -1,11 +1,12 @@
-"""Command line: bench run / list / runtime / zig-build / hazards."""
+"""Command line: bench run / report / list / runtime / zig-build / hazards."""
 
 import argparse
 import datetime
+import json
 import sys
 from pathlib import Path
 
-from . import emulator, hazards, report, zigbuild
+from . import codestats, emulator, hazards, report, zigbuild
 from .build import (ZIG_MODES, Build, BuildError, Clang, Gcc, GccRt, GccZig, Unavailable,
                     build_zig_runtime, check_bin)
 from .compare import FormatRun, Variant, check_formats, check_variant, compare_pair
@@ -15,6 +16,7 @@ from .runtime import check_parity
 
 
 NOT_USED = "not used by this test"
+BASELINE = ROOT / "baseline"
 
 
 def _run_formats(built: Build, spec, tools, out: Path) -> list[FormatRun]:
@@ -40,10 +42,11 @@ def _build_and_run(toolchain, spec, opt, tools) -> Variant:
                        error=f"build failed: {e} (see {out / 'build.log'})")
     result = emulator.run(tools.pcsx_exe, tools.bios, built.elf, spec.timeout)
     (out / "emulator.log").write_text(result.raw, encoding="utf-8")
+    code = codestats.measure(tools.gcc_prefix + "objdump", built.elf, built.c_objects)
     return Variant(toolchain.name, opt, built=True, stdout=result.stdout,
                    exit_code=result.exit_code, cycles=result.cycles,
                    sizes=section_sizes(built.elf), error=result.error,
-                   formats=_run_formats(built, spec, tools, out))
+                   formats=_run_formats(built, spec, tools, out), code=code.as_dict())
 
 
 def run_test(spec, opts, toolchains, tools, enforce_thresholds) -> report.TestResult:
@@ -135,6 +138,37 @@ def _hazards(tools, files: list[Path]) -> int:
     return 1 if failed else 0
 
 
+def _latest_report() -> Path:
+    runs = sorted((ROOT / "reports").glob("*/report.json"))
+    if not runs:
+        raise ConfigError("no reports yet: run `bench run` first")
+    return runs[-1]
+
+
+def _report(path: Path | None, save: bool) -> int:
+    path = path or _latest_report()
+    run = json.loads(path.read_text(encoding="utf-8"))
+    if save:
+        if failed := [r["name"] for r in run if r["status"] != "PASS"]:
+            raise ConfigError(f"{path} has failing tests, not saved: {', '.join(failed)}")
+        BASELINE.mkdir(exist_ok=True)
+        (BASELINE / "report.json").write_text(json.dumps(run, indent=2) + "\n",
+                                              encoding="utf-8", newline="\n")
+        (BASELINE / "report.md").write_text(report.render_run(run), encoding="utf-8",
+                                            newline="\n")
+        print(f"Baseline replaced with {path}")
+        return 0
+    if not (BASELINE / "report.json").exists():
+        raise ConfigError("no baseline/report.json: save one with `bench report --save`")
+    baseline = json.loads((BASELINE / "report.json").read_text(encoding="utf-8"))
+    against = report.render_against(run, baseline)
+    out = path.with_name("against-baseline.md")
+    out.write_text(against, encoding="utf-8", newline="\n")
+    sys.stdout.reconfigure(encoding="utf-8")  # a pipe on Windows is cp1252: no Δ
+    print(against + f"\nWritten to {out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="bench", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -148,6 +182,11 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--report-dir", type=Path)
     r.add_argument("--enforce-thresholds", action="store_true",
                    help="fail tests whose size or cycles are over threshold")
+    rp = sub.add_parser("report", help="compare a run with the baseline in baseline/")
+    rp.add_argument("run", nargs="?", type=Path,
+                    help="a run's report.json (default: the newest in reports/)")
+    rp.add_argument("--save", action="store_true",
+                    help="make the run the new baseline instead")
     rt = sub.add_parser("runtime", help="check that clang assembles runtime/ the way gas does")
     rt.add_argument("--tools", type=Path, default=ROOT / "tools.toml")
     zb = sub.add_parser("zig-build", help="check the psx Zig package with examples/zig-hello")
@@ -163,6 +202,8 @@ def main(argv: list[str] | None = None) -> int:
             for t in discover_tests():
                 print(t.relative_to(ROOT).as_posix())
             return 0
+        if args.cmd == "report":
+            return _report(args.run, args.save)
         if args.cmd == "runtime":
             return _runtime(load_tools(args.tools))
         if args.cmd == "hazards":
