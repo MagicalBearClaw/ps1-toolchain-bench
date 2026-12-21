@@ -1,6 +1,7 @@
 import unittest
 
-from ps1bench.codestats import CodeStats, count, function_sizes, select
+from ps1bench.codestats import CodeStats, count
+from ps1bench.hazards import function_sizes, select
 from ps1bench.hazards import parse
 
 
@@ -18,7 +19,8 @@ NOP = "sll $0,$0,0x0"
 class CountTest(unittest.TestCase):
     def test_straight_line(self):
         s = stats("addiu $2,$4,1", "jr $31", NOP)
-        self.assertEqual(s, CodeStats(instructions=3, nops=1, delay_slots=1, filled_slots=0))
+        self.assertEqual(s, CodeStats(instructions=3, nops=1, delay_slots=1, filled_slots=0,
+                                       functions=1))
 
     def test_filled_delay_slot(self):
         s = stats("jr $31", "addiu $2,$4,1")
@@ -51,10 +53,19 @@ class CountTest(unittest.TestCase):
         s = stats("mfhi $2", "addu $3,$2,$2", NOP, "div $0,$4,$5", "jr $31", NOP)
         self.assertEqual(s.hilo_nops, 1)
 
+    def test_functions_with_a_frame(self):
+        s = stats("addiu $29,$29,-24", "sw $31,20($29)", "jal 0 <f>", NOP,
+                  "lw $31,20($29)", "jr $31", "addiu $29,$29,24")
+        self.assertEqual((s.functions, s.frames), (1, 1))
+        s = stats("jr $31", "addiu $2,$4,1")
+        self.assertEqual((s.functions, s.frames), (1, 0))
+
     def test_add(self):
-        a = CodeStats(instructions=3, nops=1, delay_slots=1, filled_slots=0, load_nops=1)
-        b = CodeStats(instructions=2, nops=0, delay_slots=1, filled_slots=1, hilo_nops=2)
-        self.assertEqual(a + b, CodeStats(5, 1, 2, 1, 1, 2))
+        a = CodeStats(instructions=3, nops=1, delay_slots=1, filled_slots=0, load_nops=1,
+                      functions=1, frames=1)
+        b = CodeStats(instructions=2, nops=0, delay_slots=1, filled_slots=1, hilo_nops=2,
+                      functions=1)
+        self.assertEqual(a + b, CodeStats(5, 1, 2, 1, 1, 2, 2, 1))
 
     def test_fill_rate(self):
         self.assertEqual(CodeStats(4, 1, 4, 3).fill_rate, 75.0)
@@ -70,6 +81,7 @@ SYMBOL TABLE:
 00000000 l     O .rodata\t00000004 table
 00000000 g     F .text.main\t00000040 main
 00000000         *UND*\t00000000 printf
+00000000 l     F .text\t00000244 .hidden __truncdfsf2
 00000000 g     F .text.__nugget_bios_syscall_write\t00000008 __nugget_bios_syscall_write
 """
 
@@ -77,7 +89,8 @@ SYMBOL TABLE:
 class SelectTest(unittest.TestCase):
     def test_function_sizes(self):
         self.assertEqual(function_sizes(SYMBOLS),
-                         {"helper": 0x1c, "main": 0x40, "__nugget_bios_syscall_write": 8})
+                         {"helper": 0x1c, "main": 0x40, "__nugget_bios_syscall_write": 8,
+                          "__truncdfsf2": 0x244})
 
     def test_only_the_tests_functions(self):
         listing = "\n".join(["Disassembly of section .text:",
@@ -92,7 +105,7 @@ class SelectTest(unittest.TestCase):
                              " 0:\tbeq\t$0,$0,0 <main>", " 4:\tsll\t$0,$0,0x0",
                              " 8:\tsll\t$0,$0,0x0", " c:\t.word\t0x4170001"])
         [(_, code)] = select(parse(listing), {"main": 8}, {"main"})
-        self.assertEqual(count(code), CodeStats(2, 1, 1, 0))
+        self.assertEqual(count(code), CodeStats(2, 1, 1, 0, functions=1))
 
 
 if __name__ == "__main__":

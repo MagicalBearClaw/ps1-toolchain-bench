@@ -73,12 +73,14 @@ def _code_cells(o: dict) -> list[str]:
             _pair(gcc, clang, lambda s: f"{s.nops:,}"),
             _pair(gcc, clang, _fill),
             _pair(gcc, clang, lambda s: f"{s.load_nops:,}"),
-            _pair(gcc, clang, lambda s: f"{s.hilo_nops:,}")]
+            _pair(gcc, clang, lambda s: f"{s.hilo_nops:,}"),
+            _pair(gcc, clang, lambda s: f"{s.frames:,}" if s.functions else None)]
 
 
-CODE_HEADER = ["Instructions", "NOPs", "Filled slots", "Load NOPs", "HI/LO NOPs"]
+CODE_HEADER = ["Instructions", "NOPs", "Filled slots", "Load NOPs", "HI/LO NOPs", "Frames"]
 CODE_NOTE = ("Code columns are GCC / clang, counted in the test's own C functions as "
-             "linked: filled slots are delay slots that hold something other than a NOP.")
+             "linked: filled slots are delay slots that hold something other than a NOP, "
+             "and frames are functions that move the stack pointer.")
 
 
 def _row(cells: list[str]) -> str:
@@ -113,7 +115,26 @@ def render_run(results: list[dict]) -> str:
     for r in results:
         for o in r["opts"]:
             lines.append(_row([r["name"], o["opt"], *_code_cells(o)]))
+    lines += ["", "## Runtime libraries", "",
+              "Cycles of GCC's code linked with each runtime library, against libgcc "
+              "(the gcc variant). Only tests that build gcc-rt or gcc-zig are listed.", "",
+              _row(["Test", "Opt", "libgcc cycles", "Δ compiler-rt", "Δ Zig compiler_rt"]),
+              "|---|---|---:|---:|---:|"]
+    for r in results:
+        for o in r["opts"]:
+            gcc = _variant(o, "gcc")
+            others = [_variant(o, t) for t in ("gcc-rt", "gcc-zig")]
+            if not gcc or not any(others):
+                continue
+            lines.append(_row([r["name"], o["opt"], _fmt_int(gcc["cycles"]),
+                               *(_cycles_delta(gcc, v) for v in others)]))
     return "\n".join(lines) + "\n"
+
+
+def _cycles_delta(base: dict, v: dict | None) -> str:
+    if not v or base["cycles"] is None or v["cycles"] is None:
+        return "–"
+    return _fmt_delta(delta_pct(base["cycles"], v["cycles"]))
 
 
 def to_json(results: list[TestResult]) -> list[dict]:

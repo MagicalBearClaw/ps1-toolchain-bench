@@ -1,6 +1,6 @@
 import unittest
 
-from ps1bench.hazards import check_function, parse
+from ps1bench.hazards import check_function, parse, select
 
 
 def check(*lines):
@@ -70,6 +70,12 @@ class HiLoTest(unittest.TestCase):
 class IsaTest(unittest.TestCase):
     def test_later_instruction(self):
         self.assertEqual(check("teq $4,$0,0x7", *RETURN), ["not a MIPS I instruction"])
+
+    def test_lld_padding_after_a_function(self):
+        listing = "\n".join(["Disassembly of section .text:", "00000000 <f>:", " 0:\tjr\t$31",
+                             " 4:\tsll\t$0,$0,0x0", " 8:\t.word\t0x4170001"])
+        [(_, code)] = select(parse(listing), {"f": 8})
+        self.assertEqual(check_function(code), [])
 
 
 if __name__ == "__main__":
