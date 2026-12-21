@@ -63,6 +63,8 @@ data = 5
 cycles = 5
 ```
 
+[micro/README.md](micro/README.md) lists the micro tests, including one benchmark per M5 optimization ticket.
+
 An `expected.txt` next to it holds the exact expected stdout. C tests include `bench.h`, which provides nugget's `ramsyscall_printf` and `bench_exit(code)`.
 
 The `zig/` tests run in all four Zig modes. They can import `include/bench.zig` as `bench`: BIOS calls, `print`, `exit`, a panic handler, and `hide`, which hides a value from the optimizer.
@@ -131,9 +133,11 @@ It follows branches. Without arguments it checks LLVM's psx compiler-rt and Zig'
   - instructions and NOPs;
   - filled delay slots: the share of branch and jump delay slots that hold something other than a NOP;
   - load NOPs: NOPs right after a load, `mfc0`, `mfc2` or `cfc2`;
-  - HI/LO NOPs: NOPs within two instructions after `mfhi` or `mflo`.
+  - HI/LO NOPs: NOPs within two instructions after `mfhi` or `mflo`;
+  - frames: functions that move the stack pointer.
 
   A NOP in a delay slot counts only as an empty slot.
+- **Runtime libraries.** For tests that build `gcc-rt` or `gcc-zig`, the report compares their cycles with the `gcc` variant: the same GCC objects with compiler-rt or Zig's `compiler_rt` instead of libgcc.
 - **Cycles.** PCSX-Redux runs with the interpreter, which gives the same count on every run. Counting starts when the BIOS reaches the shell and stops when the program calls `pcsx_exit()` (see `ps1bench/lua/cycles.lua`).
 
 ## Baseline

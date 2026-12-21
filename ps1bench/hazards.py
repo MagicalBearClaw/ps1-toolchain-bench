@@ -40,6 +40,8 @@ REGISTER = re.compile(r"\$(\d+)")
 INSTRUCTION = re.compile(r"^\s*([0-9a-f]+):\t(\S+)(?:\s+(.*))?$")
 FUNCTION = re.compile(r"^[0-9a-f]+ <(.+)>:$")
 RELOCATION = re.compile(r"^\s*[0-9a-f]+: R_MIPS_\w+\s+(\S+)")
+# objdump -t: address, seven flag characters, section, size, name.
+SYMBOL = re.compile(r"^[0-9a-f]+ (.{7}) (\S+)\t[0-9a-f]+ (.+)$")
 
 
 @dataclass
@@ -91,6 +93,32 @@ def parse(listing: str) -> dict[str, list[Instruction]]:
     return functions
 
 
+def function_sizes(symbols: str) -> dict[str, int]:
+    """The functions defined in an `objdump -t` listing, with their sizes in bytes."""
+    sizes = {}
+    for line in symbols.splitlines():
+        if (m := SYMBOL.match(line)) and m[1][6] == "F" and m[2] != "*UND*":
+            # A hidden symbol is listed as ".hidden name".
+            sizes[m[3].split()[-1]] = int(line.split("\t")[1].split()[0], 16)
+    return sizes
+
+
+def select(functions: dict[str, list[Instruction]], sizes: dict[str, int],
+           names: set[str] | None = None):
+    """The (key, code) pairs of parse() whose function is in names (default: all).
+
+    Each function is cut to its symbol's size: the listing runs on to the next
+    symbol, through alignment padding that is not part of the function.
+    """
+    chosen = []
+    for key, code in functions.items():
+        name = key.rsplit(" (", 1)[0]
+        if (names is None or name in names) and code:
+            end = code[0].address + sizes.get(name, 4 * len(code))
+            chosen.append((key, [ins for ins in code if ins.address < end]))
+    return chosen
+
+
 def _next(code: list[Instruction], at: dict[int, int], i: int) -> list[int | None]:
     """Indexes of the instructions that can run right after i; None is unknown."""
     jump = code[i - 1] if i else None
@@ -127,9 +155,13 @@ def check_function(code: list[Instruction]) -> list[str]:
 
 def check_file(objdump: str, path: Path) -> tuple[int, list[str]]:
     """Return the number of instructions and what is wrong with them."""
-    listing = subprocess.run([objdump, "-dr", "-z", "-M", "no-aliases,reg-names=numeric",
-                              "--no-show-raw-insn", str(path)],
-                             capture_output=True, text=True, check=True).stdout
-    functions = parse(listing)
-    return (sum(map(len, functions.values())),
-            [f"{name}: {p}" for name, code in functions.items() for p in check_function(code)])
+    def run(*args) -> str:
+        return subprocess.run([objdump, *args, str(path)], capture_output=True, text=True,
+                              check=True).stdout
+
+    # Cut to symbol sizes: lld fills gaps between functions with a trap word
+    # (0x04170001) that is padding, not an instruction.
+    functions = select(parse(run("-dr", "-z", "-M", "no-aliases,reg-names=numeric",
+                                 "--no-show-raw-insn")), function_sizes(run("-t")))
+    return (sum(len(code) for _, code in functions),
+            [f"{name}: {p}" for name, code in functions for p in check_function(code)])

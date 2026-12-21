@@ -7,18 +7,16 @@ compilers are measured the same way and only code that was kept is counted.
 Only the test's own C functions are counted, not the runtime libraries.
 """
 
-import re
 import subprocess
 from dataclasses import astuple, dataclass, fields
 from pathlib import Path
 
-from .hazards import BRANCHES, CALLS, COP_READS, HILO_HAZARDS, JUMPS, LOADS, Instruction, parse
+from .hazards import (BRANCHES, CALLS, COP_READS, HILO_HAZARDS, JUMPS, LOADS, Instruction,
+                      function_sizes, parse, select)
 
 NOPS = {("sll", "$0,$0,0x0"), ("nop", "")}
 HAS_DELAY_SLOT = BRANCHES | CALLS | JUMPS
 OBJDUMP_FLAGS = ["-M", "no-aliases,reg-names=numeric", "--no-show-raw-insn"]
-# objdump -t: address, seven flag characters, section, size, name.
-SYMBOL = re.compile(r"^[0-9a-f]+ (.{7}) (\S+)\t[0-9a-f]+ (.+)$")
 
 
 @dataclass(frozen=True)
@@ -29,6 +27,8 @@ class CodeStats:
     filled_slots: int = 0  # delay slots holding something other than a NOP
     load_nops: int = 0  # NOPs right after a load, mfc0, mfc2 or cfc2
     hilo_nops: int = 0  # NOPs within two instructions after mfhi or mflo
+    functions: int = 0
+    frames: int = 0  # functions that move the stack pointer down
 
     def __add__(self, other: "CodeStats") -> "CodeStats":
         return CodeStats(*(a + b for a, b in zip(astuple(self), astuple(other))))
@@ -54,6 +54,7 @@ def count(code: list[Instruction]) -> CodeStats:
     two instructions before it is mfhi or mflo.
     """
     nops = slots = filled = load_nops = hilo_nops = 0
+    frame = any(ins.name == "addiu" and ins.operands.startswith("$29,$29,-") for ins in code)
     for i, ins in enumerate(code):
         prev = code[i - 1].name if i else ""
         in_slot = prev in HAS_DELAY_SLOT
@@ -68,31 +69,7 @@ def count(code: list[Instruction]) -> CodeStats:
             load_nops += 1
         elif any(code[j].name in HILO_HAZARDS for j in (i - 1, i - 2) if j >= 0):
             hilo_nops += 1
-    return CodeStats(len(code), nops, slots, filled, load_nops, hilo_nops)
-
-
-def function_sizes(symbols: str) -> dict[str, int]:
-    """The functions defined in an `objdump -t` listing, with their sizes in bytes."""
-    sizes = {}
-    for line in symbols.splitlines():
-        if (m := SYMBOL.match(line)) and m[1][6] == "F" and m[2] != "*UND*":
-            sizes[m[3]] = int(line.split("\t")[1].split()[0], 16)
-    return sizes
-
-
-def select(functions: dict[str, list[Instruction]], sizes: dict[str, int], names: set[str]):
-    """The (key, code) pairs of parse() whose function is in names.
-
-    Each function is cut to its symbol's size: the listing runs on to the next
-    symbol, through alignment padding that is not part of the function.
-    """
-    chosen = []
-    for key, code in functions.items():
-        name = key.rsplit(" (", 1)[0]
-        if name in names and code:
-            end = code[0].address + sizes.get(name, 4 * len(code))
-            chosen.append((key, [ins for ins in code if ins.address < end]))
-    return chosen
+    return CodeStats(len(code), nops, slots, filled, load_nops, hilo_nops, 1, int(frame))
 
 
 def measure(objdump: str, elf: Path, objects: list[Path]) -> CodeStats:
