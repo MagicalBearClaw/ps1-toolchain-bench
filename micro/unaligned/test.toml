@@ -1,0 +1,3 @@
+# MIC-55 (unaligned access): packed records and little-endian fields at odd offsets.
+# expected.txt was checked against a native build of main.c (UBSan clean).
+toolchains = ["gcc", "clang"]

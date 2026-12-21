@@ -1,0 +1,5 @@
+# MIC-53 and MIC-54 (soft-float speed): float and double arithmetic, compares and conversions.
+# expected.txt was checked against a native build of main.c (UBSan clean).
+# All four variants: the report's runtime table compares the libraries.
+toolchains = ["gcc", "gcc-rt", "gcc-zig", "clang"]
+timeout = 120
