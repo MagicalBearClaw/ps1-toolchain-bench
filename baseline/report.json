@@ -3322,6 +3322,848 @@
     ]
   },
   {
+    "name": "examples/nugget-gpdplayer",
+    "status": "PASS",
+    "opts": [
+      {
+        "opt": "-Os",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 1585215,
+            "sizes": {
+              "text": 2724,
+              "data": 16964,
+              "bss": 2108
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 643,
+              "nops": 60,
+              "delay_slots": 129,
+              "filled_slots": 89,
+              "load_nops": 20,
+              "hilo_nops": 0,
+              "functions": 13,
+              "frames": 8
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 1639231,
+            "sizes": {
+              "text": 3300,
+              "data": 16992,
+              "bss": 2108
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 786,
+              "nops": 101,
+              "delay_slots": 123,
+              "filled_slots": 67,
+              "load_nops": 45,
+              "hilo_nops": 0,
+              "functions": 9,
+              "frames": 7
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 21.145374449339208,
+            "data": 0.16505541145956143,
+            "cycles": 3.4074873124465768
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      },
+      {
+        "opt": "-O2",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 1515166,
+            "sizes": {
+              "text": 3060,
+              "data": 16964,
+              "bss": 2108
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 727,
+              "nops": 58,
+              "delay_slots": 141,
+              "filled_slots": 104,
+              "load_nops": 21,
+              "hilo_nops": 0,
+              "functions": 8,
+              "frames": 6
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 1267934,
+            "sizes": {
+              "text": 4420,
+              "data": 16976,
+              "bss": 2108
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1066,
+              "nops": 116,
+              "delay_slots": 163,
+              "filled_slots": 101,
+              "load_nops": 54,
+              "hilo_nops": 0,
+              "functions": 8,
+              "frames": 6
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 44.44444444444444,
+            "data": 0.07073803348266919,
+            "cycles": -16.317156007988565
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      }
+    ],
+    "skipped": [
+      "gcc-rt: not used by this test",
+      "gcc-zig: not used by this test"
+    ]
+  },
+  {
+    "name": "examples/nugget-lz4",
+    "status": "PASS",
+    "opts": [
+      {
+        "opt": "-Os",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 3315944,
+            "sizes": {
+              "text": 844,
+              "data": 24084,
+              "bss": 23196
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 181,
+              "nops": 9,
+              "delay_slots": 27,
+              "filled_slots": 18,
+              "load_nops": 0,
+              "hilo_nops": 0,
+              "functions": 5,
+              "frames": 1
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 3244442,
+            "sizes": {
+              "text": 940,
+              "data": 24084,
+              "bss": 23196
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 204,
+              "nops": 19,
+              "delay_slots": 28,
+              "filled_slots": 17,
+              "load_nops": 8,
+              "hilo_nops": 0,
+              "functions": 5,
+              "frames": 1
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 11.374407582938389,
+            "data": 0.0,
+            "cycles": -2.1563090329631622
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      },
+      {
+        "opt": "-O2",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 2972724,
+            "sizes": {
+              "text": 924,
+              "data": 24084,
+              "bss": 23196
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 202,
+              "nops": 5,
+              "delay_slots": 34,
+              "filled_slots": 29,
+              "load_nops": 0,
+              "hilo_nops": 0,
+              "functions": 5,
+              "frames": 1
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 3232121,
+            "sizes": {
+              "text": 1180,
+              "data": 24052,
+              "bss": 23196
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 267,
+              "nops": 19,
+              "delay_slots": 35,
+              "filled_slots": 23,
+              "load_nops": 7,
+              "hilo_nops": 0,
+              "functions": 5,
+              "frames": 1
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 27.705627705627705,
+            "data": -0.13286829430327188,
+            "cycles": 8.725902572859102
+          },
+          "over_threshold": [
+            "text",
+            "cycles"
+          ],
+          "problems": []
+        },
+        "problems": []
+      }
+    ],
+    "skipped": [
+      "gcc-rt: not used by this test",
+      "gcc-zig: not used by this test"
+    ]
+  },
+  {
+    "name": "examples/nugget-modplayer",
+    "status": "PASS",
+    "opts": [
+      {
+        "opt": "-Os",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 27577250,
+            "sizes": {
+              "text": 6076,
+              "data": 23676,
+              "bss": 1272
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1490,
+              "nops": 137,
+              "delay_slots": 246,
+              "filled_slots": 179,
+              "load_nops": 59,
+              "hilo_nops": 11,
+              "functions": 16,
+              "frames": 4
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 27974506,
+            "sizes": {
+              "text": 8572,
+              "data": 23692,
+              "bss": 1272
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 2113,
+              "nops": 280,
+              "delay_slots": 264,
+              "filled_slots": 146,
+              "load_nops": 157,
+              "hilo_nops": 5,
+              "functions": 11,
+              "frames": 6
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 41.07965766951942,
+            "data": 0.0675789829363068,
+            "cycles": 1.4405207190709735
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      },
+      {
+        "opt": "-O2",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 27112597,
+            "sizes": {
+              "text": 7500,
+              "data": 23676,
+              "bss": 1272
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1847,
+              "nops": 152,
+              "delay_slots": 294,
+              "filled_slots": 224,
+              "load_nops": 61,
+              "hilo_nops": 21,
+              "functions": 11,
+              "frames": 4
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 27576006,
+            "sizes": {
+              "text": 9148,
+              "data": 23676,
+              "bss": 1272
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 2257,
+              "nops": 294,
+              "delay_slots": 288,
+              "filled_slots": 168,
+              "load_nops": 166,
+              "hilo_nops": 8,
+              "functions": 7,
+              "frames": 5
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 21.973333333333333,
+            "data": 0.0,
+            "cycles": 1.7092018149349544
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      }
+    ],
+    "skipped": [
+      "gcc-rt: not used by this test",
+      "gcc-zig: not used by this test"
+    ]
+  },
+  {
+    "name": "examples/nugget-psmplayer",
+    "status": "PASS",
+    "opts": [
+      {
+        "opt": "-Os",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 10328387,
+            "sizes": {
+              "text": 5404,
+              "data": 494712,
+              "bss": 3116
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1320,
+              "nops": 144,
+              "delay_slots": 189,
+              "filled_slots": 122,
+              "load_nops": 67,
+              "hilo_nops": 10,
+              "functions": 18,
+              "frames": 8
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 10308036,
+            "sizes": {
+              "text": 6316,
+              "data": 494712,
+              "bss": 3108
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1548,
+              "nops": 200,
+              "delay_slots": 182,
+              "filled_slots": 91,
+              "load_nops": 107,
+              "hilo_nops": 2,
+              "functions": 15,
+              "frames": 9
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 16.87638786084382,
+            "data": 0.0,
+            "cycles": -0.19703947963994764
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      },
+      {
+        "opt": "-O2",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 9755088,
+            "sizes": {
+              "text": 5996,
+              "data": 494712,
+              "bss": 3116
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1471,
+              "nops": 137,
+              "delay_slots": 217,
+              "filled_slots": 143,
+              "load_nops": 55,
+              "hilo_nops": 8,
+              "functions": 15,
+              "frames": 8
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 10084393,
+            "sizes": {
+              "text": 7468,
+              "data": 494712,
+              "bss": 3112
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1838,
+              "nops": 234,
+              "delay_slots": 200,
+              "filled_slots": 94,
+              "load_nops": 120,
+              "hilo_nops": 8,
+              "functions": 10,
+              "frames": 8
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 24.549699799866577,
+            "data": 0.0,
+            "cycles": 3.375725570081992
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      }
+    ],
+    "skipped": [
+      "gcc-rt: not used by this test",
+      "gcc-zig: not used by this test"
+    ]
+  },
+  {
+    "name": "examples/psn00b-gte",
+    "status": "PASS",
+    "opts": [
+      {
+        "opt": "-Os",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 651546,
+            "sizes": {
+              "text": 2084,
+              "data": 220,
+              "bss": 0
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 286,
+              "nops": 8,
+              "delay_slots": 38,
+              "filled_slots": 33,
+              "load_nops": 1,
+              "hilo_nops": 0,
+              "functions": 7,
+              "frames": 2
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 651095,
+            "sizes": {
+              "text": 2516,
+              "data": 220,
+              "bss": 0
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 393,
+              "nops": 24,
+              "delay_slots": 38,
+              "filled_slots": 28,
+              "load_nops": 12,
+              "hilo_nops": 0,
+              "functions": 6,
+              "frames": 3
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 20.72936660268714,
+            "data": 0.0,
+            "cycles": -0.06921997832846798
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      },
+      {
+        "opt": "-O2",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 652326,
+            "sizes": {
+              "text": 2444,
+              "data": 196,
+              "bss": 0
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 386,
+              "nops": 8,
+              "delay_slots": 37,
+              "filled_slots": 33,
+              "load_nops": 2,
+              "hilo_nops": 0,
+              "functions": 5,
+              "frames": 2
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 627622,
+            "sizes": {
+              "text": 3436,
+              "data": 228,
+              "bss": 0
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 633,
+              "nops": 36,
+              "delay_slots": 29,
+              "filled_slots": 22,
+              "load_nops": 27,
+              "hilo_nops": 0,
+              "functions": 6,
+              "frames": 3
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 40.58919803600654,
+            "data": 16.3265306122449,
+            "cycles": -3.7870635234529972
+          },
+          "over_threshold": [
+            "text",
+            "data"
+          ],
+          "problems": []
+        },
+        "problems": []
+      }
+    ],
+    "skipped": [
+      "gcc-rt: not used by this test",
+      "gcc-zig: not used by this test"
+    ]
+  },
+  {
+    "name": "examples/psn00b-lzp",
+    "status": "PASS",
+    "opts": [
+      {
+        "opt": "-Os",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 38814249,
+            "sizes": {
+              "text": 3436,
+              "data": 39098,
+              "bss": 49208
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 828,
+              "nops": 61,
+              "delay_slots": 146,
+              "filled_slots": 114,
+              "load_nops": 29,
+              "hilo_nops": 0,
+              "functions": 12,
+              "frames": 5
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 36224804,
+            "sizes": {
+              "text": 4156,
+              "data": 39098,
+              "bss": 49208
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1009,
+              "nops": 111,
+              "delay_slots": 154,
+              "filled_slots": 106,
+              "load_nops": 63,
+              "hilo_nops": 0,
+              "functions": 9,
+              "frames": 5
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 20.954598370197903,
+            "data": 0.0,
+            "cycles": -6.671377307854134
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      },
+      {
+        "opt": "-O2",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 33241294,
+            "sizes": {
+              "text": 4444,
+              "data": 40122,
+              "bss": 49208
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1080,
+              "nops": 73,
+              "delay_slots": 167,
+              "filled_slots": 124,
+              "load_nops": 30,
+              "hilo_nops": 0,
+              "functions": 9,
+              "frames": 5
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 36267320,
+            "sizes": {
+              "text": 4316,
+              "data": 40086,
+              "bss": 49208
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1051,
+              "nops": 114,
+              "delay_slots": 154,
+              "filled_slots": 107,
+              "load_nops": 67,
+              "hilo_nops": 0,
+              "functions": 9,
+              "frames": 4
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": -2.8802880288028803,
+            "data": -0.08972633467922836,
+            "cycles": 9.103213611359413
+          },
+          "over_threshold": [
+            "cycles"
+          ],
+          "problems": []
+        },
+        "problems": []
+      }
+    ],
+    "skipped": [
+      "gcc-rt: not used by this test",
+      "gcc-zig: not used by this test"
+    ]
+  },
+  {
     "name": "hazard/noreorder-old-value",
     "status": "PASS",
     "opts": [

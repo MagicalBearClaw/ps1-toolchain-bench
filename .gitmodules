@@ -4,3 +4,6 @@
 [submodule "third_party/coremark"]
 	path = third_party/coremark
 	url = https://github.com/eembc/coremark.git
+[submodule "third_party/psn00bsdk"]
+	path = third_party/psn00bsdk
+	url = https://github.com/Lameguy64/PSn00bSDK.git

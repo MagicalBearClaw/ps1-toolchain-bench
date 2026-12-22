@@ -1,0 +1,13 @@
+# nugget's GPUDUMP player (third_party/nugget/gpdplayer, unmodified) playing
+# its test stream. main.c checks the frame count and GPU version, and reads
+# back the pattern the stream uploads to VRAM, against values worked out from
+# mktest.py, which made test.gpd.
+sources = [
+    "../../third_party/nugget/common/crt0/memory-c.c",
+    "../../third_party/nugget/common/crt0/memory-s.s",
+    "../../third_party/nugget/gpdplayer/gpdplayer.c",
+    "../../third_party/nugget/crc32/crc32.c",
+    "main.c",
+    "data.s",
+]
+toolchains = ["gcc", "clang"]

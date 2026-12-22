@@ -1,0 +1,2 @@
+7 programs, 17099 events
+event 4005 on poll 27605, 2919 notes, 0 dropped

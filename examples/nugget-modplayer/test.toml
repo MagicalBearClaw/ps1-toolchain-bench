@@ -1,0 +1,12 @@
+# nugget's MOD player (third_party/nugget/modplayer, unmodified) playing its
+# demo module once through. main.c checks it against facts from the module's
+# header and pattern data, worked out in Python: 10 orders, speed 6 only, and
+# the notes in each channel's column.
+sources = [
+    "../../third_party/nugget/common/crt0/memory-c.c",
+    "../../third_party/nugget/common/crt0/memory-s.s",
+    "../../third_party/nugget/modplayer/modplayer.c",
+    "main.c",
+    "data.s",
+]
+toolchains = ["gcc", "clang"]

@@ -1,0 +1,15 @@
+# PSn00bSDK's GTE library (third_party/psn00bsdk, v0.24, unmodified): its C
+# and assembly sources, and its inline GTE macros. expected.txt is what
+# host_model.c prints: the same computation (gte_run.h) against a model of
+# the GTE written from psx-spx.
+sources = [
+    "../../third_party/nugget/common/crt0/memory-c.c",
+    "../../third_party/nugget/common/crt0/memory-s.s",
+    "../../third_party/psn00bsdk/libpsn00b/psxgte/initgeom.s",
+    "../../third_party/psn00bsdk/libpsn00b/psxgte/isin.c",
+    "../../third_party/psn00bsdk/libpsn00b/psxgte/matrix.c",
+    "../../third_party/psn00bsdk/libpsn00b/psxgte/matrix.s",
+    "main.c",
+]
+include = [".", "../../third_party/psn00bsdk/libpsn00b/include"]
+toolchains = ["gcc", "clang"]

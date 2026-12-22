@@ -1,0 +1,2 @@
+60 frames, GPD_Frame 60, GPU version 2
+pattern crc32 ec87b3e9

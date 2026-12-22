@@ -13,7 +13,7 @@ The `clang` and `gcc-rt` variants need `ninja clang lld builtins llvm-objcopy ll
 ## Setup
 
 1. Install the tools listed in [docs/tools.md](docs/tools.md): GCC 16.2 (`mipsel-none-elf`), PCSX-Redux CLI, and Python 3.11 or newer.
-2. Run `git submodule update --init` to fetch nugget, pinned to the commit the PCSX-Redux build uses, and CoreMark, pinned at v1.02.
+2. Run `git submodule update --init` to fetch nugget, pinned to the commit the PCSX-Redux build uses, CoreMark, pinned at v1.02, and PSn00bSDK, pinned at v0.24.
 3. Copy `tools.example.toml` to `tools.toml` and set the paths. `tools.toml` is ignored by git.
 
 ## Usage
@@ -56,7 +56,7 @@ timeout = 60           # seconds of emulator wall time
 toolchains = ["gcc", "gcc-rt", "gcc-zig", "clang"]  # which variants to build
 opts = ["O0", "Osafe", "Os", "O2"]       # levels to build at (default: Os and O2)
 formats = ["ps-exe", "cpe", "bin"]       # also check these formats (default: none)
-include = ["port"]     # header directories, relative to the test directory
+include = ["port"]     # header and .incbin directories, relative to the test directory
 cflags = ["-std=gnu89"]                  # for the test's own C files, after the harness's
 stdout_ignore = ["^Total ticks"]         # regexes for output lines that may differ
 
@@ -66,7 +66,7 @@ data = 5
 cycles = 5
 ```
 
-[micro/README.md](micro/README.md) lists the micro tests, including one benchmark per M5 optimization ticket. [suites/README.md](suites/README.md) describes the CoreMark and Dhrystone ports.
+[micro/README.md](micro/README.md) lists the micro tests, including one benchmark per M5 optimization ticket. [suites/README.md](suites/README.md) describes the CoreMark and Dhrystone ports. [examples/README.md](examples/README.md) lists the nugget and PSn00bSDK examples and how each is checked.
 
 `stdout_ignore` is for a benchmark's own timing or a compiler's name: matching lines are left out of every stdout check, between compilers and against `expected.txt`, and out of the report. `emulator.log` keeps them.
 

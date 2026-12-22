@@ -52,21 +52,27 @@ class ZigCmdTest(unittest.TestCase):
 
 
 class CompileCmdTest(unittest.TestCase):
-    """A test's own cflags go after the defaults, so -std= or -O overrides them."""
+    """A test's own options: cflags after the defaults, so -std= or -O
+    overrides them; include directories for C and assembly (.incbin)."""
     tools = Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=Path("bin"))
+
+    def cmd(self, tc, src):
+        return tc.compile_cmd(Path(src), Path("t.o"), "-O2", (Path("inc"),), ("-std=gnu89",))
 
     def test_c_flags_follow_the_defaults(self):
         for tc in (Gcc(self.tools), Clang(self.tools)):
             with self.subTest(tc.name):
-                cmd = tc.compile_cmd(Path("t.c"), Path("t.o"), "-O2", ("-std=gnu89",))
+                cmd = self.cmd(tc, "t.c")
                 self.assertGreater(cmd.index("-std=gnu89"), cmd.index("-O2"))
                 self.assertLess(cmd.index("-std=gnu89"), cmd.index("-c"))
+                self.assertIn(f"-I{Path('inc')}", cmd)
 
-    def test_assembly_ignores_them(self):
+    def test_assembly_gets_the_include_dirs_only(self):
         for tc in (Gcc(self.tools), Clang(self.tools)):
             with self.subTest(tc.name):
-                cmd = tc.compile_cmd(Path("t.s"), Path("t.o"), "-O2", ("-std=gnu89",))
+                cmd = self.cmd(tc, "t.s")
                 self.assertNotIn("-std=gnu89", cmd)
+                self.assertIn(f"-I{Path('inc')}", cmd)
 
 
 if __name__ == "__main__":

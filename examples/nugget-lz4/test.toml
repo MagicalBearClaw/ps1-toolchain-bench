@@ -1,0 +1,12 @@
+# nugget's lz4 block decompressor and crc32 (third_party/nugget, unmodified)
+# on two of nugget's assets, compressed by make_lz4.py. The compressed blocks
+# were checked by decompressing them natively with the same lz4.c; the CRCs
+# in main.c and expected.txt are zlib's, of the original files.
+sources = [
+    "../../third_party/nugget/lz4/lz4.c",
+    "../../third_party/nugget/crc32/crc32.c",
+    "main.c",
+    "data.s",
+]
+toolchains = ["gcc", "clang"]
+include = ["."]

@@ -1,0 +1,3 @@
+matrices and vectors: d2fa04a8
+product row 0: -1511 -2423 -3550
+projections: 2afba29a

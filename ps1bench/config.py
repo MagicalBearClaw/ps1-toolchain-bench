@@ -59,6 +59,7 @@ class TestSpec:
     toolchains: tuple[str, ...] = TOOLCHAINS
     formats: tuple[str, ...] = ()
     opts: tuple[str, ...] = DEFAULT_OPTS
+    include: tuple[Path, ...] = ()
     cflags: tuple[str, ...] = ()
     expected_stdout: str | None = field(default=None, repr=False)
     stdout_ignore: tuple[re.Pattern, ...] = ()
@@ -107,8 +108,8 @@ def load_test(test_dir: Path) -> TestSpec:
               and "bin" (default none)
     opts      levels to build at, such as "O0" or "Os". "Osafe" is -O2 for C
               and ReleaseSafe for Zig (default "Os" and "O2")
-    include   directories to search for headers, relative to the test
-              directory (default none)
+    include   directories to search for headers and .incbin files, relative
+              to the test directory, for C and assembly (default none)
     cflags    options for the test's own C sources, after the harness's, for
               both compilers (default none)
     stdout_ignore  regular expressions for output lines that may differ from
@@ -153,12 +154,11 @@ def load_test(test_dir: Path) -> TestSpec:
     if not opts:
         raise ConfigError(f"{spec_file}: opts must not be empty")
 
-    cflags = []
-    for key, value in (("include", t.get("include", [])), ("cflags", t.get("cflags", []))):
+    for key in ("include", "cflags"):
+        value = t.get(key, [])
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             raise ConfigError(f"{spec_file}: {key} must be a list of strings")
-    cflags += [f"-I{test_dir / d}" for d in t.get("include", [])]
-    cflags += t.get("cflags", [])
+    include = tuple(test_dir / d for d in t.get("include", []))
 
     ignore = t.get("stdout_ignore", [])
     if not isinstance(ignore, list) or not all(isinstance(v, str) for v in ignore):
@@ -180,7 +180,8 @@ def load_test(test_dir: Path) -> TestSpec:
         toolchains=toolchains,
         formats=formats,
         opts=opts,
-        cflags=tuple(cflags),
+        include=include,
+        cflags=tuple(t.get("cflags", [])),
         stdout_ignore=ignore,
     )
     if expected.is_file():
