@@ -85,5 +85,31 @@ class ComparePairTest(unittest.TestCase):
         self.assertEqual(cmp.over_threshold, [])
 
 
+class FrameTest(unittest.TestCase):
+    FRAME = "320x240 16bpp crc32 564705ab"
+
+    def test_missing_frame_is_a_problem_when_expected(self):
+        self.assertEqual(check_variant(variant(frame=None), 0, None, expect_frame=True),
+                         ["no frame captured"])
+
+    def test_frame_not_needed_otherwise(self):
+        self.assertEqual(check_variant(variant(), 0, None), [])
+
+    def test_same_frame(self):
+        c = compare_pair(variant(frame=self.FRAME), variant(toolchain="clang", frame=self.FRAME),
+                         {"text": 5, "data": 5, "cycles": 5})
+        self.assertEqual(c.problems, [])
+
+    def test_format_must_display_the_elfs_frame(self):
+        v = variant(frame=self.FRAME, formats=[FormatRun("ps-exe", True, "hi\n", 0, frame="other")])
+        self.assertEqual(check_formats(v), ["ps-exe: displayed frame differs from the ELF's"])
+
+    def test_different_frame_is_a_problem(self):
+        c = compare_pair(variant(frame=self.FRAME),
+                         variant(toolchain="clang", frame="320x240 16bpp crc32 00000000"),
+                         {"text": 5, "data": 5, "cycles": 5})
+        self.assertEqual(c.problems, ["displayed frame differs between gcc and clang"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,19 @@
+# nugget's GPUDUMP player demo (third_party/nugget/gpdplayer/demo.c),
+# unmodified: it plays the embedded test stream again and again, forever.
+# The harness stops it after `frames` calls of GPD_PlayFrame and compares the
+# displayed picture. It counts calls, not vsyncs: the demo plays one stream
+# frame per vsync wait, so a slower build can fall a frame behind at the
+# start, and it draws straight into the displayed area, so a vsync can catch
+# a frame half drawn. After 100 calls, the stream's first loop (60 frames)
+# is done and the second is 40 frames in.
+sources = [
+    "../../third_party/nugget/common/crt0/memory-c.c",
+    "../../third_party/nugget/common/crt0/memory-s.s",
+    "../../third_party/nugget/gpdplayer/gpdplayer.c",
+    "../../third_party/nugget/gpdplayer/demo.c",
+    "data.s",
+]
+toolchains = ["gcc", "clang"]
+frames = 100
+frame_call = "GPD_PlayFrame"
+timeout = 30

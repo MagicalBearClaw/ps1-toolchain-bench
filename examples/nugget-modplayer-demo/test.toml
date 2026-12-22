@@ -1,0 +1,13 @@
+# nugget's MOD player demo (third_party/nugget/modplayer/demo.c), unmodified:
+# it plays the demo module and draws a VU meter per channel, forever. The
+# harness stops it after `frames` vsyncs and compares the displayed picture.
+sources = [
+    "../../third_party/nugget/common/crt0/memory-c.c",
+    "../../third_party/nugget/common/crt0/memory-s.s",
+    "../../third_party/nugget/modplayer/modplayer.c",
+    "../../third_party/nugget/modplayer/demo.c",
+    "data.s",
+]
+toolchains = ["gcc", "clang"]
+timeout = 30
+frames = 120

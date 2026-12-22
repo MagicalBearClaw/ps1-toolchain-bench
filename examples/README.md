@@ -13,6 +13,13 @@ The expected values do not come from GCC's output. Each was worked out independe
 | `psn00b-lzp` | PSn00bSDK `lzp`, libc `malloc` and `string` | compress and decompress two assets | sizes from a native build of the same `lzp`; zlib's CRC-32 |
 | `psn00b-gte` | PSn00bSDK `psxgte` (C, asm, inline GTE macros) | 32 rotations: `RotMatrix`, `MulMatrix`, `ApplyMatrixLV`, RTPS of a cube | `host_model.c`: the same computation on a native model of the GTE written from psx-spx |
 
+Two more tests run nugget's own demos exactly as shipped (`demo.c`), as a rendering check. They never exit: the harness stops each one with `frames` and compares the displayed picture between GCC and clang.
+
+| Test | Demo | Stopped | Picture |
+|---|---|---|---|
+| `nugget-modplayer-demo` | `modplayer/demo.c`: a VU meter per channel | at vsync 120 | the four meters. The music is timed by root counter 1, as the vsyncs are by the GPU, so the picture depends on time, not on how fast the code is: it matched at all ten vsyncs tried from 2 to 600 |
+| `nugget-gpdplayer-demo` | `gpdplayer/demo.c`: the GPUDUMP test stream, looped | after 100 calls of `GPD_PlayFrame` | frame 40 of the second loop. By vsync count, clang `-Os` is a frame behind GCC from the start, since it misses the first vsync, and a vsync at a loop restart can catch a frame half drawn |
+
 PSn00bSDK is pinned at v0.24 (`third_party/psn00bsdk`, MPL 2.0).
 
 ## What bringing them up found in the LLVM fork

@@ -120,5 +120,40 @@ class BuiltinsTest(unittest.TestCase):
                     Clang(self.tools(clang_bin)).check_available()
 
 
+class FramesTest(unittest.TestCase):
+    def test_default_runs_until_the_program_exits(self):
+        s = spec("")
+        self.assertIsNone(s.frames)
+        self.assertEqual(s.exit_code, 0)
+
+    def test_frames_expects_the_probe_exit_code(self):
+        s = spec("frames = 120")
+        self.assertEqual(s.frames, 120)
+        self.assertEqual(s.exit_code, config.FRAMES_EXIT_CODE)
+
+    def test_rejects_non_positive_and_non_integer(self):
+        for toml in ("frames = 0", "frames = -3", 'frames = "60"', "frames = 1.5", "frames = true"):
+            with self.subTest(toml), self.assertRaises(ConfigError):
+                spec(toml)
+
+    def test_counts_vsyncs_by_default(self):
+        self.assertIsNone(spec("frames = 60").frame_call)
+
+    def test_counts_calls_of_a_function(self):
+        self.assertEqual(spec('frames = 100\nframe_call = "GPD_PlayFrame"').frame_call,
+                         "GPD_PlayFrame")
+
+    def test_frame_call_needs_frames(self):
+        for toml in ('frame_call = "GPD_PlayFrame"', "frames = 5\nframe_call = 3",
+                     'frames = 5\nframe_call = ""'):
+            with self.subTest(toml), self.assertRaises(ConfigError):
+                spec(toml)
+
+    def test_rejects_an_exit_code_with_frames(self):
+        # The probe, not the program, decides the exit code.
+        with self.assertRaises(ConfigError):
+            spec("frames = 60\nexit_code = 3")
+
+
 if __name__ == "__main__":
     unittest.main()

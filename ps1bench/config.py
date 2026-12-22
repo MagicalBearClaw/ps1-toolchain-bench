@@ -13,6 +13,9 @@ FORMATS = ("ps-exe", "cpe", "bin")
 PSX_TRIPLE = "mipsel-sony-psx"
 DEFAULT_THRESHOLD_PCT = 5.0
 DEFAULT_OPTS = ("-Os", "-O2")
+# The exit code the Lua probe quits with once it has captured the frame a
+# `frames` test asks for.
+FRAMES_EXIT_CODE = 70
 
 
 class ConfigError(Exception):
@@ -63,6 +66,8 @@ class TestSpec:
     cflags: tuple[str, ...] = ()
     expected_stdout: str | None = field(default=None, repr=False)
     stdout_ignore: tuple[re.Pattern, ...] = ()
+    frames: int | None = None
+    frame_call: str | None = None
 
     def comparable(self, stdout: str | None) -> str | None:
         """stdout without the lines stdout_ignore matches: what the checks compare."""
@@ -101,6 +106,16 @@ def load_test(test_dir: Path) -> TestSpec:
     runtime   "nugget" links nugget's crt0 and printf; "none" links only the
               sources, which must define _start (default "nugget")
     exit_code value the program passes to pcsx_exit() (default 0)
+    frames    stop the program at this many vsyncs after it is loaded and
+              capture the displayed picture, for a demo that never exits.
+              The emulator then exits with FRAMES_EXIT_CODE, so exit_code
+              cannot be set. GCC and clang must display the same picture;
+              cycles are not compared (default: run until the program exits)
+    frame_call  count calls of this function instead of vsyncs: the picture
+              is captured when it is called for the (frames + 1)-th time,
+              after `frames` calls. For a demo that does a fixed amount of
+              work per vsync wait, whose picture at a given vsync depends on
+              how fast the code is (default: count vsyncs)
     timeout   seconds of emulator wall time (default 60)
     toolchains  the toolchains to build with, from "gcc", "gcc-rt",
               "gcc-zig" and "clang" (default all)
@@ -168,13 +183,27 @@ def load_test(test_dir: Path) -> TestSpec:
     except re.error as e:
         raise ConfigError(f"{spec_file}: stdout_ignore: {e}") from None
 
+    frames = t.get("frames")
+    if frames is not None:
+        if type(frames) is not int or frames <= 0:
+            raise ConfigError(f"{spec_file}: frames must be a positive integer")
+        if "exit_code" in t:
+            raise ConfigError(f"{spec_file}: frames and exit_code cannot both be set: "
+                              f"the harness stops the program with {FRAMES_EXIT_CODE}")
+    frame_call = t.get("frame_call")
+    if frame_call is not None:
+        if frames is None:
+            raise ConfigError(f"{spec_file}: frame_call needs frames")
+        if not isinstance(frame_call, str) or not frame_call:
+            raise ConfigError(f"{spec_file}: frame_call must be a function name")
+
     expected = test_dir / "expected.txt"
     spec = TestSpec(
         name=test_dir.relative_to(ROOT).as_posix(),
         dir=test_dir,
         sources=sources,
         runtime=runtime,
-        exit_code=int(t.get("exit_code", 0)),
+        exit_code=FRAMES_EXIT_CODE if frames else int(t.get("exit_code", 0)),
         timeout=float(t.get("timeout", 60)),
         thresholds=thresholds,
         toolchains=toolchains,
@@ -183,6 +212,8 @@ def load_test(test_dir: Path) -> TestSpec:
         include=include,
         cflags=tuple(t.get("cflags", [])),
         stdout_ignore=ignore,
+        frames=frames,
+        frame_call=frame_call,
     )
     if expected.is_file():
         spec.expected_stdout = spec.comparable(
