@@ -1,0 +1,16 @@
+# Dhrystone 2.1 (third_party/dhrystone, from netlib), built unmodified as
+# pre-ANSI C with the port in this directory. port.c runs it and checks its
+# final values; expected.txt is the output of a native build of the same
+# sources (UBSan clean), every value equal to its "should be", with trailing
+# spaces stripped as the harness strips them.
+sources = [
+    "../../third_party/dhrystone/dhry_1.c",
+    "../../third_party/dhrystone/dhry_2.c",
+    "port.c",
+    "mem.s",
+]
+include = ["port", "../../third_party/dhrystone"]
+cflags = ["-std=gnu89", "-DTIME", "-Dmain=dhry_main"]
+toolchains = ["gcc", "clang"]
+# The records' addresses depend on the link.
+stdout_ignore = ["^  Ptr_Comp:"]

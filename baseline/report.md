@@ -38,6 +38,10 @@ Deltas are clang against GCC; positive means bigger or slower.
 | micro/tail-calls | -O2 | PASS | 572 | 40 | 425,767 | +86.7% | +0.0% | +18.9% | over threshold: text, cycles; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | micro/unaligned | -Os | PASS | 700 | 40 | 240,263 | +4.6% | +0.0% | +4.4% | skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | micro/unaligned | -O2 | PASS | 684 | 40 | 235,081 | +49.1% | +0.0% | +6.7% | over threshold: text, cycles; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
+| suites/coremark | -Os | PASS | 7,468 | 1,436 | 12,873,171 | +9.4% | +6.7% | +10.6% | over threshold: text, data, cycles; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
+| suites/coremark | -O2 | PASS | 10,876 | 1,932 | 10,520,698 | -15.7% | +6.4% | +22.1% | over threshold: data, cycles; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
+| suites/dhrystone | -Os | PASS | 10,572 | 1,920 | 29,777,167 | +3.9% | -21.5% | +1.8% | skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
+| suites/dhrystone | -O2 | PASS | 10,764 | 1,920 | 23,127,168 | +2.8% | -21.5% | +2.4% | skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | hazard/noreorder-old-value | -Os | PASS | 64 | 4 | 33 | +0.0% | +0.0% | +0.0% |  |
 | hazard/noreorder-old-value | -O2 | PASS | 64 | 4 | 33 | +0.0% | +0.0% | +0.0% |  |
 | zig/atomics | -Os | PASS | – | – | – | – | – | – | skipped: gcc: not used by this test |
@@ -91,6 +95,10 @@ Code columns are GCC / clang, counted in the test's own C functions as linked: f
 | micro/tail-calls | -O2 | 112 / 237 | 7 / 26 | 72% / 63% | 0 / 8 | 0 / 7 | 2 / 7 |
 | micro/unaligned | -Os | 146 / 152 | 12 / 19 | 57% / 50% | 6 / 12 | 0 / 0 | 1 / 1 |
 | micro/unaligned | -O2 | 143 / 226 | 10 / 19 | 57% / 85% | 4 / 12 | 0 / 0 | 1 / 1 |
+| suites/coremark | -Os | 1,836 / 2,015 | 161 / 263 | 77% / 63% | 77 / 137 | 3 / 0 | 14 / 14 |
+| suites/coremark | -O2 | 2,691 / 2,263 | 177 / 285 | 79% / 65% | 86 / 139 | 1 / 0 | 12 / 9 |
+| suites/dhrystone | -Os | 781 / 905 | 35 / 78 | 86% / 77% | 14 / 42 | 0 / 0 | 5 / 5 |
+| suites/dhrystone | -O2 | 837 / 933 | 34 / 84 | 91% / 78% | 19 / 51 | 0 / 0 | 5 / 4 |
 | hazard/noreorder-old-value | -Os | 0 / 0 | 0 / 0 | – / – | 0 / 0 | 0 / 0 | – / – |
 | hazard/noreorder-old-value | -O2 | 0 / 0 | 0 / 0 | – / – | 0 / 0 | 0 / 0 | – / – |
 | zig/atomics | -Os | – / 81 | – / 10 | – / 71% | – / 6 | – / 0 | – / 4 |

@@ -2,7 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ps1bench.build import EXE_HEADER_SIZE, Unavailable, c_opt, check_bin, zig_cmd
+from ps1bench.build import (EXE_HEADER_SIZE, Clang, Gcc, Unavailable, c_opt, check_bin,
+                            zig_cmd)
 from ps1bench.config import Tools
 
 
@@ -48,6 +49,24 @@ class ZigCmdTest(unittest.TestCase):
             self.cmd("-Os", zig_exe=None)
         with self.assertRaises(Unavailable):
             self.cmd("-O1")
+
+
+class CompileCmdTest(unittest.TestCase):
+    """A test's own cflags go after the defaults, so -std= or -O overrides them."""
+    tools = Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=Path("bin"))
+
+    def test_c_flags_follow_the_defaults(self):
+        for tc in (Gcc(self.tools), Clang(self.tools)):
+            with self.subTest(tc.name):
+                cmd = tc.compile_cmd(Path("t.c"), Path("t.o"), "-O2", ("-std=gnu89",))
+                self.assertGreater(cmd.index("-std=gnu89"), cmd.index("-O2"))
+                self.assertLess(cmd.index("-std=gnu89"), cmd.index("-c"))
+
+    def test_assembly_ignores_them(self):
+        for tc in (Gcc(self.tools), Clang(self.tools)):
+            with self.subTest(tc.name):
+                cmd = tc.compile_cmd(Path("t.s"), Path("t.o"), "-O2", ("-std=gnu89",))
+                self.assertNotIn("-std=gnu89", cmd)
 
 
 if __name__ == "__main__":

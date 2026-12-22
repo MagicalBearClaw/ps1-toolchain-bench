@@ -1,0 +1,13 @@
+2K performance run parameters for coremark.
+CoreMark Size    : 666
+ERROR! Must execute for at least 10 secs for a valid result!
+Iterations       : 10
+Compiler flags   : see build.log
+Memory location  : STATIC
+seedcrc          : 0xe9f5
+[0]crclist       : 0xe714
+[0]crcmatrix     : 0x1fd7
+[0]crcstate      : 0x8e3a
+[0]crcfinal      : 0xfcaf
+Errors detected
+PS1 port: CRCs validated

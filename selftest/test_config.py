@@ -54,6 +54,47 @@ class OptsTest(unittest.TestCase):
             spec("opts = []")
 
 
+class CflagsTest(unittest.TestCase):
+    def test_default_is_none(self):
+        self.assertEqual(spec("").cflags, ())
+
+    def test_include_dirs_are_relative_to_the_test_and_come_first(self):
+        s = spec('include = ["port"]\ncflags = ["-std=gnu89", "-DTIME"]')
+        self.assertEqual(s.cflags, (f"-I{s.dir / 'port'}", "-std=gnu89", "-DTIME"))
+
+    def test_rejects_a_string(self):
+        for toml in ('cflags = "-DTIME"', 'include = "port"'):
+            with self.subTest(toml), self.assertRaises(ConfigError):
+                spec(toml)
+
+
+class StdoutIgnoreTest(unittest.TestCase):
+    def test_default_keeps_everything(self):
+        self.assertEqual(spec("").comparable("a\nb\n"), "a\nb\n")
+
+    def test_drops_matching_lines(self):
+        s = spec('stdout_ignore = ["^Total ticks", "version"]')
+        self.assertEqual(s.comparable("Total ticks : 5\ncrc : 0x1\nCompiler version : x\n"),
+                         "crc : 0x1\n")
+
+    def test_none_stays_none(self):
+        self.assertIsNone(spec('stdout_ignore = ["x"]').comparable(None))
+
+    def test_applies_to_expected_txt(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "ROOT", Path(d)):
+            test = Path(d) / "suites" / "t"
+            test.mkdir(parents=True)
+            (test / "main.c").write_text("")
+            (test / "test.toml").write_text('stdout_ignore = ["^ticks"]')
+            (test / "expected.txt").write_text("ticks 9\nok\n")
+            self.assertEqual(load_test(test).expected_stdout, "ok\n")
+
+    def test_rejects_a_bad_pattern(self):
+        for toml in ('stdout_ignore = ["("]', 'stdout_ignore = "x"'):
+            with self.subTest(toml), self.assertRaises(ConfigError):
+                spec(toml)
+
+
 class BuiltinsTest(unittest.TestCase):
     def tools(self, clang_bin):
         return Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=clang_bin)
