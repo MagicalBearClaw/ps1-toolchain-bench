@@ -15,6 +15,7 @@ class FormatRun:
     stdout: str | None = None
     exit_code: int | None = None
     error: str | None = None
+    frame: str | None = None
 
 
 @dataclass
@@ -29,6 +30,7 @@ class Variant:
     error: str | None = None
     formats: list[FormatRun] = field(default_factory=list)
     code: dict[str, int] = field(default_factory=dict)  # CodeStats of the test's C code
+    frame: str | None = None  # the picture a `frames` test displayed, from describe_frame
 
     def metric(self, name: str) -> int | None:
         return self.cycles if name == "cycles" else self.sizes.get(name)
@@ -48,11 +50,15 @@ def delta_pct(base: int, cand: int) -> float:
     return (cand - base) * 100.0 / base
 
 
-def check_variant(v: Variant, expected_exit: int, expected_stdout: str | None) -> list[str]:
-    """Problems with one variant on its own: build, run, exit code, expected output."""
+def check_variant(v: Variant, expected_exit: int, expected_stdout: str | None,
+                  expect_frame: bool = False) -> list[str]:
+    """Problems with one variant on its own: build, run, exit code, expected
+    output, and the captured frame of a `frames` test."""
     if v.error:
         return [v.error]
     problems = []
+    if expect_frame and v.frame is None:
+        problems.append("no frame captured")
     if v.exit_code != expected_exit:
         problems.append(f"exit code {v.exit_code}, expected {expected_exit}")
     if expected_stdout is not None and v.stdout != expected_stdout:
@@ -71,6 +77,8 @@ def check_formats(v: Variant) -> list[str]:
                 problems.append(f"{f.format}: exit code {f.exit_code}, the ELF gives {v.exit_code}")
             if f.stdout != v.stdout:
                 problems.append(f"{f.format}: stdout differs from the ELF's")
+            if f.frame != v.frame:
+                problems.append(f"{f.format}: displayed frame differs from the ELF's")
     return problems
 
 
@@ -86,6 +94,8 @@ def compare_pair(base: Variant, cand: Variant, thresholds: dict[str, float]) -> 
     if base.exit_code != cand.exit_code:
         problems.append(f"exit code differs between {base.toolchain} ({base.exit_code}) "
                         f"and {cand.toolchain} ({cand.exit_code})")
+    if base.frame != cand.frame:
+        problems.append(f"displayed frame differs between {base.toolchain} and {cand.toolchain}")
 
     deltas, over = {}, []
     for name in METRICS:

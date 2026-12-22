@@ -59,6 +59,8 @@ formats = ["ps-exe", "cpe", "bin"]       # also check these formats (default: no
 include = ["port"]     # header and .incbin directories, relative to the test directory
 cflags = ["-std=gnu89"]                  # for the test's own C files, after the harness's
 stdout_ignore = ["^Total ticks"]         # regexes for output lines that may differ
+frames = 120           # stop a demo that never exits at this vsync and check its picture
+frame_call = "GPD_PlayFrame"             # with frames: count calls of this function instead
 
 [thresholds]           # growth allowed against GCC, in percent (default 5)
 text = 5
@@ -69,6 +71,8 @@ cycles = 5
 [micro/README.md](micro/README.md) lists the micro tests, including one benchmark per M5 optimization ticket. [suites/README.md](suites/README.md) describes the CoreMark and Dhrystone ports. [examples/README.md](examples/README.md) lists the nugget and PSn00bSDK examples and how each is checked.
 
 `stdout_ignore` is for a benchmark's own timing or a compiler's name: matching lines are left out of every stdout check, between compilers and against `expected.txt`, and out of the report. `emulator.log` keeps them.
+
+`frames` is for a demo that never exits. The Lua probe counts vsyncs from when the program is loaded, captures the displayed picture at the `frames`-th one and quits with exit code 70, so `exit_code` cannot be set. GCC and clang must display the same picture, compared as its size, depth and CRC-32. Cycles cover a fixed time, so they are not compared or reported. Each variant's picture is left in `build/` as `frame.raw` and `frame.raw.png`. A demo that does a fixed amount of work per vsync wait can fall a frame behind when its code is slower, so its picture at a given vsync depends on speed. For such a demo, `frame_call` counts calls of a function instead: the picture is taken when it is called for the `frames + 1`-th time. Exec breakpoints need PCSX-Redux's debugger, which only slows the interpreter down.
 
 An `expected.txt` next to it holds the exact expected stdout. C tests include `bench.h`, which provides nugget's `ramsyscall_printf` and `bench_exit(code)`.
 

@@ -44,10 +44,14 @@ Deltas are clang against GCC; positive means bigger or slower.
 | suites/dhrystone | -O2 | PASS | 10,764 | 1,920 | 23,127,168 | +2.8% | -21.5% | +2.4% | skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | examples/nugget-gpdplayer | -Os | PASS | 2,724 | 16,964 | 1,585,215 | +21.1% | +0.2% | +3.4% | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | examples/nugget-gpdplayer | -O2 | PASS | 3,060 | 16,964 | 1,515,166 | +44.4% | +0.1% | -16.3% | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
+| examples/nugget-gpdplayer-demo | -Os | PASS | 2,468 | 16,964 | – | +20.7% | +0.1% | – | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
+| examples/nugget-gpdplayer-demo | -O2 | PASS | 2,804 | 16,964 | – | +42.2% | -0.0% | – | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | examples/nugget-lz4 | -Os | PASS | 844 | 24,084 | 3,315,944 | +11.4% | +0.0% | -2.2% | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | examples/nugget-lz4 | -O2 | PASS | 924 | 24,084 | 2,972,724 | +27.7% | -0.1% | +8.7% | over threshold: text, cycles; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | examples/nugget-modplayer | -Os | PASS | 6,076 | 23,676 | 27,577,250 | +41.1% | +0.1% | +1.4% | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | examples/nugget-modplayer | -O2 | PASS | 7,500 | 23,676 | 27,112,597 | +22.0% | +0.0% | +1.7% | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
+| examples/nugget-modplayer-demo | -Os | PASS | 6,604 | 23,660 | – | +40.9% | +0.1% | – | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
+| examples/nugget-modplayer-demo | -O2 | PASS | 8,188 | 23,676 | – | +15.2% | +0.1% | – | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | examples/nugget-psmplayer | -Os | PASS | 5,404 | 494,712 | 10,328,387 | +16.9% | +0.0% | -0.2% | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | examples/nugget-psmplayer | -O2 | PASS | 5,996 | 494,712 | 9,755,088 | +24.5% | +0.0% | +3.4% | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
 | examples/psn00b-gte | -Os | PASS | 2,084 | 220 | 651,546 | +20.7% | +0.0% | -0.1% | over threshold: text; skipped: gcc-rt: not used by this test; skipped: gcc-zig: not used by this test |
@@ -113,10 +117,14 @@ Code columns are GCC / clang, counted in the test's own C functions as linked: f
 | suites/dhrystone | -O2 | 837 / 933 | 34 / 84 | 91% / 78% | 19 / 51 | 0 / 0 | 5 / 4 |
 | examples/nugget-gpdplayer | -Os | 643 / 786 | 60 / 101 | 69% / 54% | 20 / 45 | 0 / 0 | 8 / 7 |
 | examples/nugget-gpdplayer | -O2 | 727 / 1,066 | 58 / 116 | 74% / 62% | 21 / 54 | 0 / 0 | 6 / 6 |
+| examples/nugget-gpdplayer-demo | -Os | 579 / 707 | 52 / 95 | 71% / 55% | 19 / 44 | 0 / 0 | 8 / 6 |
+| examples/nugget-gpdplayer-demo | -O2 | 662 / 957 | 55 / 112 | 72% / 62% | 20 / 53 | 0 / 0 | 6 / 5 |
 | examples/nugget-lz4 | -Os | 181 / 204 | 9 / 19 | 67% / 61% | 0 / 8 | 0 / 0 | 1 / 1 |
 | examples/nugget-lz4 | -O2 | 202 / 267 | 5 / 19 | 85% / 66% | 0 / 7 | 0 / 0 | 1 / 1 |
 | examples/nugget-modplayer | -Os | 1,490 / 2,113 | 137 / 280 | 73% / 55% | 59 / 157 | 11 / 5 | 4 / 6 |
 | examples/nugget-modplayer | -O2 | 1,847 / 2,257 | 152 / 294 | 76% / 58% | 61 / 166 | 21 / 8 | 4 / 5 |
+| examples/nugget-modplayer-demo | -Os | 1,623 / 2,298 | 150 / 305 | 71% / 53% | 63 / 171 | 11 / 5 | 4 / 6 |
+| examples/nugget-modplayer-demo | -O2 | 2,017 / 2,329 | 165 / 307 | 75% / 53% | 67 / 162 | 21 / 8 | 4 / 5 |
 | examples/nugget-psmplayer | -Os | 1,320 / 1,548 | 144 / 200 | 65% / 50% | 67 / 107 | 10 / 2 | 8 / 9 |
 | examples/nugget-psmplayer | -O2 | 1,471 / 1,838 | 137 / 234 | 66% / 47% | 55 / 120 | 8 / 8 | 8 / 8 |
 | examples/psn00b-gte | -Os | 286 / 393 | 8 / 24 | 87% / 74% | 1 / 12 | 0 / 0 | 2 / 3 |

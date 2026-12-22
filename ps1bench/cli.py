@@ -10,8 +10,9 @@ from . import codestats, emulator, hazards, report, zigbuild
 from .build import (ZIG_MODES, Build, BuildError, Clang, Gcc, GccRt, GccZig, Unavailable,
                     build_zig_runtime, check_bin)
 from .compare import FormatRun, Variant, check_formats, check_variant, compare_pair
-from .config import ROOT, ConfigError, discover_tests, load_test, load_tools, opt_flag
-from .elfinfo import section_sizes
+from .config import (FRAMES_EXIT_CODE, ROOT, ConfigError, discover_tests, load_test, load_tools,
+                     opt_flag)
+from .elfinfo import section_sizes, symbol_address
 from .runtime import check_parity
 
 
@@ -26,10 +27,21 @@ def _run_formats(built: Build, spec, tools, out: Path) -> list[FormatRun]:
             runs.append(FormatRun(fmt, ran=False,
                                   error=check_bin(image, built.elf.with_suffix(".ps-exe"))))
             continue
-        r = emulator.run(tools.pcsx_exe, tools.bios, image, spec.timeout)
+        r = _emulate(spec, tools, image, out / f"frame-{fmt}.raw", built.elf)
         (out / f"emulator-{fmt}.log").write_text(r.raw, encoding="utf-8")
-        runs.append(FormatRun(fmt, True, spec.comparable(r.stdout), r.exit_code, r.error))
+        runs.append(FormatRun(fmt, True, spec.comparable(r.stdout), r.exit_code, r.error,
+                              r.frame))
     return runs
+
+
+def _emulate(spec, tools, program: Path, frame_file: Path,
+             elf: Path | None = None) -> emulator.RunResult:
+    """Run a program; elf is the one with its symbols, when program is not."""
+    address = None
+    if spec.frame_call:
+        address = symbol_address(elf or program, spec.frame_call)
+    return emulator.run(tools.pcsx_exe, tools.bios, program, spec.timeout, spec.frames,
+                        frame_file, FRAMES_EXIT_CODE, address)
 
 
 def _build_and_run(toolchain, spec, opt, tools) -> Variant:
@@ -40,13 +52,16 @@ def _build_and_run(toolchain, spec, opt, tools) -> Variant:
         (out / "build.log").write_text(e.log, encoding="utf-8")
         return Variant(toolchain.name, opt, built=False,
                        error=f"build failed: {e} (see {out / 'build.log'})")
-    result = emulator.run(tools.pcsx_exe, tools.bios, built.elf, spec.timeout)
+    result = _emulate(spec, tools, built.elf, out / "frame.raw")
     (out / "emulator.log").write_text(result.raw, encoding="utf-8")
     code = codestats.measure(tools.gcc_prefix + "objdump", built.elf, built.c_objects)
+    # A `frames` test runs for a fixed time, so its cycles say nothing.
+    cycles = None if spec.frames else result.cycles
     return Variant(toolchain.name, opt, built=True, stdout=spec.comparable(result.stdout),
-                   exit_code=result.exit_code, cycles=result.cycles,
+                   exit_code=result.exit_code, cycles=cycles,
                    sizes=section_sizes(built.elf), error=result.error,
-                   formats=_run_formats(built, spec, tools, out), code=code.as_dict())
+                   formats=_run_formats(built, spec, tools, out), code=code.as_dict(),
+                   frame=result.frame)
 
 
 def run_test(spec, opts, toolchains, tools, enforce_thresholds) -> report.TestResult:
@@ -64,7 +79,8 @@ def run_test(spec, opts, toolchains, tools, enforce_thresholds) -> report.TestRe
                 continue
             variants.append(v)
             problems += [f"{tc.name}: {p}"
-                         for p in check_variant(v, spec.exit_code, spec.expected_stdout)
+                         for p in check_variant(v, spec.exit_code, spec.expected_stdout,
+                                                bool(spec.frames))
                          + check_formats(v)]
 
         comparison = None

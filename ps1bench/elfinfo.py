@@ -1,10 +1,11 @@
-"""Section sizes of a linked ELF, independent of which toolchain built it."""
+"""Section sizes and symbols of a linked ELF, independent of which toolchain built it."""
 
 import struct
 from dataclasses import dataclass
 from pathlib import Path
 
-SHT_NOBITS = 8
+SHT_SYMTAB, SHT_NOBITS = 2, 8
+STT_FUNC = 2
 SHF_WRITE, SHF_ALLOC, SHF_EXECINSTR = 1, 2, 4
 
 # nugget's ps-exe.ld: a 2048-byte PS-X EXE header section, and .data padded to
@@ -39,6 +40,7 @@ class Section:
     align: int
     size: int
     contents: bytes  # empty for NOBITS sections
+    link: int = 0  # sh_link: for .symtab, the index of its string table
 
 
 def read_sections(path: Path) -> list[Section]:
@@ -56,8 +58,23 @@ def read_sections(path: Path) -> list[Section]:
         return raw[start:raw.index(b"\0", start)].decode("ascii", "replace")
 
     return [Section(name_of(h[0]), h[1], h[2], h[8], h[5],
-                    b"" if h[1] == SHT_NOBITS else raw[h[4]:h[4] + h[5]])
+                    b"" if h[1] == SHT_NOBITS else raw[h[4]:h[4] + h[5]], h[6])
             for h in headers[1:]]
+
+
+def symbol_address(path: Path, name: str) -> int:
+    """The address of the function called name. KeyError if there is none."""
+    sections = read_sections(path)
+    for sec in sections:
+        if sec.type != SHT_SYMTAB:
+            continue
+        strtab = sections[sec.link - 1].contents  # read_sections drops the null section
+        for off in range(16, len(sec.contents), 16):  # entry 0 is the null symbol
+            st_name, st_value, _, st_info = struct.unpack_from("<IIIB", sec.contents, off)
+            if st_info & 0xF == STT_FUNC and \
+                    strtab[st_name:strtab.index(b"\0", st_name)] == name.encode():
+                return st_value
+    raise KeyError(f"{Path(path).name} has no function {name}")
 
 
 def section_sizes(path: Path) -> dict[str, int]:

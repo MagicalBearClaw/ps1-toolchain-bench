@@ -28,7 +28,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 3
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -52,7 +53,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 3
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -76,7 +78,8 @@
               "hilo_nops": 0,
               "functions": 13,
               "frames": 10
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
@@ -107,7 +110,8 @@
               "hilo_nops": 0,
               "functions": 9,
               "frames": 6
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -131,7 +135,8 @@
               "hilo_nops": 0,
               "functions": 9,
               "frames": 6
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -155,7 +160,8 @@
               "hilo_nops": 0,
               "functions": 12,
               "frames": 9
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
@@ -195,7 +201,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -219,7 +226,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -243,7 +251,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
@@ -274,7 +283,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -298,7 +308,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -322,7 +333,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
@@ -362,7 +374,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 3
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -386,7 +399,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 3
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -427,7 +441,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 3
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -451,7 +466,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 3
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -502,7 +518,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 5
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -526,7 +543,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 5
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -550,7 +568,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 5
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -574,7 +593,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 5
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -615,7 +635,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 5
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -639,7 +660,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 5
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -663,7 +685,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 5
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -687,7 +710,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 5
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -730,19 +754,22 @@
                 "format": "ps-exe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "cpe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "bin",
                 "ran": false,
                 "exit_code": null,
-                "error": null
+                "error": null,
+                "frame": null
               }
             ],
             "code": {
@@ -754,7 +781,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -773,19 +801,22 @@
                 "format": "ps-exe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "cpe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "bin",
                 "ran": false,
                 "exit_code": null,
-                "error": null
+                "error": null,
+                "frame": null
               }
             ],
             "code": {
@@ -797,7 +828,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -816,19 +848,22 @@
                 "format": "ps-exe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "cpe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "bin",
                 "ran": false,
                 "exit_code": null,
-                "error": null
+                "error": null,
+                "frame": null
               }
             ],
             "code": {
@@ -840,7 +875,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -859,19 +895,22 @@
                 "format": "ps-exe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "cpe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "bin",
                 "ran": false,
                 "exit_code": null,
-                "error": null
+                "error": null,
+                "frame": null
               }
             ],
             "code": {
@@ -883,7 +922,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -917,19 +957,22 @@
                 "format": "ps-exe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "cpe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "bin",
                 "ran": false,
                 "exit_code": null,
-                "error": null
+                "error": null,
+                "frame": null
               }
             ],
             "code": {
@@ -941,7 +984,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -960,19 +1004,22 @@
                 "format": "ps-exe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "cpe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "bin",
                 "ran": false,
                 "exit_code": null,
-                "error": null
+                "error": null,
+                "frame": null
               }
             ],
             "code": {
@@ -984,7 +1031,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -1003,19 +1051,22 @@
                 "format": "ps-exe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "cpe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "bin",
                 "ran": false,
                 "exit_code": null,
-                "error": null
+                "error": null,
+                "frame": null
               }
             ],
             "code": {
@@ -1027,7 +1078,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1046,19 +1098,22 @@
                 "format": "ps-exe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "cpe",
                 "ran": true,
                 "exit_code": 0,
-                "error": null
+                "error": null,
+                "frame": null
               },
               {
                 "format": "bin",
                 "ran": false,
                 "exit_code": null,
-                "error": null
+                "error": null,
+                "frame": null
               }
             ],
             "code": {
@@ -1070,7 +1125,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1116,7 +1172,8 @@
               "hilo_nops": 3,
               "functions": 2,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -1140,7 +1197,8 @@
               "hilo_nops": 3,
               "functions": 2,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -1164,7 +1222,8 @@
               "hilo_nops": 3,
               "functions": 2,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1188,7 +1247,8 @@
               "hilo_nops": 12,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1227,7 +1287,8 @@
               "hilo_nops": 3,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -1251,7 +1312,8 @@
               "hilo_nops": 3,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -1275,7 +1337,8 @@
               "hilo_nops": 3,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1299,7 +1362,8 @@
               "hilo_nops": 12,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1345,7 +1409,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1369,7 +1434,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1410,7 +1476,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1434,7 +1501,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1486,7 +1554,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1510,7 +1579,8 @@
               "hilo_nops": 1,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1552,7 +1622,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1576,7 +1647,8 @@
               "hilo_nops": 1,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1627,7 +1699,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1651,7 +1724,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1692,7 +1766,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1716,7 +1791,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1767,7 +1843,8 @@
               "hilo_nops": 0,
               "functions": 3,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1791,7 +1868,8 @@
               "hilo_nops": 0,
               "functions": 3,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1832,7 +1910,8 @@
               "hilo_nops": 0,
               "functions": 3,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1856,7 +1935,8 @@
               "hilo_nops": 0,
               "functions": 3,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1907,7 +1987,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1931,7 +2012,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 2
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -1973,7 +2055,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -1997,7 +2080,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 2
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2049,7 +2133,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 4
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -2073,7 +2158,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 4
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2114,7 +2200,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -2138,7 +2225,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 2
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2190,7 +2278,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -2214,7 +2303,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 2
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2256,7 +2346,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -2280,7 +2371,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 2
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2332,7 +2424,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -2356,7 +2449,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -2380,7 +2474,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -2404,7 +2499,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2443,7 +2539,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -2467,7 +2564,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -2491,7 +2589,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -2515,7 +2614,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2561,7 +2661,8 @@
               "hilo_nops": 0,
               "functions": 2,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -2585,7 +2686,8 @@
               "hilo_nops": 0,
               "functions": 2,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -2609,7 +2711,8 @@
               "hilo_nops": 0,
               "functions": 2,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -2633,7 +2736,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 5
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2672,7 +2776,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -2696,7 +2801,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -2720,7 +2826,8 @@
               "hilo_nops": 0,
               "functions": 1,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -2744,7 +2851,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 5
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2790,7 +2898,8 @@
               "hilo_nops": 0,
               "functions": 9,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -2814,7 +2923,8 @@
               "hilo_nops": 0,
               "functions": 9,
               "frames": 7
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2856,7 +2966,8 @@
               "hilo_nops": 0,
               "functions": 9,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -2880,7 +2991,8 @@
               "hilo_nops": 7,
               "functions": 9,
               "frames": 7
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2932,7 +3044,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -2956,7 +3069,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -2995,7 +3109,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3019,7 +3134,8 @@
               "hilo_nops": 0,
               "functions": 4,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3071,7 +3187,8 @@
               "hilo_nops": 3,
               "functions": 36,
               "frames": 14
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3095,7 +3212,8 @@
               "hilo_nops": 0,
               "functions": 29,
               "frames": 14
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3138,7 +3256,8 @@
               "hilo_nops": 1,
               "functions": 28,
               "frames": 12
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3162,7 +3281,8 @@
               "hilo_nops": 0,
               "functions": 22,
               "frames": 9
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3214,7 +3334,8 @@
               "hilo_nops": 0,
               "functions": 17,
               "frames": 5
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3238,7 +3359,8 @@
               "hilo_nops": 0,
               "functions": 14,
               "frames": 5
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3277,7 +3399,8 @@
               "hilo_nops": 0,
               "functions": 13,
               "frames": 5
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3301,7 +3424,8 @@
               "hilo_nops": 0,
               "functions": 13,
               "frames": 4
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3350,7 +3474,8 @@
               "hilo_nops": 0,
               "functions": 13,
               "frames": 8
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3374,7 +3499,8 @@
               "hilo_nops": 0,
               "functions": 9,
               "frames": 7
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3415,7 +3541,8 @@
               "hilo_nops": 0,
               "functions": 8,
               "frames": 6
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3439,7 +3566,8 @@
               "hilo_nops": 0,
               "functions": 8,
               "frames": 6
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3447,6 +3575,148 @@
             "text": 44.44444444444444,
             "data": 0.07073803348266919,
             "cycles": -16.317156007988565
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      }
+    ],
+    "skipped": [
+      "gcc-rt: not used by this test",
+      "gcc-zig: not used by this test"
+    ]
+  },
+  {
+    "name": "examples/nugget-gpdplayer-demo",
+    "status": "PASS",
+    "opts": [
+      {
+        "opt": "-Os",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 70,
+            "cycles": null,
+            "sizes": {
+              "text": 2468,
+              "data": 16964,
+              "bss": 1084
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 579,
+              "nops": 52,
+              "delay_slots": 113,
+              "filled_slots": 80,
+              "load_nops": 19,
+              "hilo_nops": 0,
+              "functions": 11,
+              "frames": 8
+            },
+            "frame": "320x240 16bpp crc32 10f37a94"
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 70,
+            "cycles": null,
+            "sizes": {
+              "text": 2980,
+              "data": 16976,
+              "bss": 1084
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 707,
+              "nops": 95,
+              "delay_slots": 113,
+              "filled_slots": 62,
+              "load_nops": 44,
+              "hilo_nops": 0,
+              "functions": 6,
+              "frames": 6
+            },
+            "frame": "320x240 16bpp crc32 10f37a94"
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 20.74554294975689,
+            "data": 0.07073803348266919
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      },
+      {
+        "opt": "-O2",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 70,
+            "cycles": null,
+            "sizes": {
+              "text": 2804,
+              "data": 16964,
+              "bss": 1084
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 662,
+              "nops": 55,
+              "delay_slots": 124,
+              "filled_slots": 89,
+              "load_nops": 20,
+              "hilo_nops": 0,
+              "functions": 6,
+              "frames": 6
+            },
+            "frame": "320x240 16bpp crc32 10f37a94"
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 70,
+            "cycles": null,
+            "sizes": {
+              "text": 3988,
+              "data": 16960,
+              "bss": 1084
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 957,
+              "nops": 112,
+              "delay_slots": 157,
+              "filled_slots": 98,
+              "load_nops": 53,
+              "hilo_nops": 0,
+              "functions": 5,
+              "frames": 5
+            },
+            "frame": "320x240 16bpp crc32 10f37a94"
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 42.22539229671897,
+            "data": -0.02357934449422306
           },
           "over_threshold": [
             "text"
@@ -3490,7 +3760,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3514,7 +3785,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3555,7 +3827,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3579,7 +3852,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 1
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3631,7 +3905,8 @@
               "hilo_nops": 11,
               "functions": 16,
               "frames": 4
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3655,7 +3930,8 @@
               "hilo_nops": 5,
               "functions": 11,
               "frames": 6
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3696,7 +3972,8 @@
               "hilo_nops": 21,
               "functions": 11,
               "frames": 4
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3720,7 +3997,8 @@
               "hilo_nops": 8,
               "functions": 7,
               "frames": 5
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3728,6 +4006,148 @@
             "text": 21.973333333333333,
             "data": 0.0,
             "cycles": 1.7092018149349544
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      }
+    ],
+    "skipped": [
+      "gcc-rt: not used by this test",
+      "gcc-zig: not used by this test"
+    ]
+  },
+  {
+    "name": "examples/nugget-modplayer-demo",
+    "status": "PASS",
+    "opts": [
+      {
+        "opt": "-Os",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 70,
+            "cycles": null,
+            "sizes": {
+              "text": 6604,
+              "data": 23660,
+              "bss": 1354
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1623,
+              "nops": 150,
+              "delay_slots": 261,
+              "filled_slots": 185,
+              "load_nops": 63,
+              "hilo_nops": 11,
+              "functions": 18,
+              "frames": 4
+            },
+            "frame": "320x240 16bpp crc32 564705ab"
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 70,
+            "cycles": null,
+            "sizes": {
+              "text": 9308,
+              "data": 23692,
+              "bss": 1354
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 2298,
+              "nops": 305,
+              "delay_slots": 277,
+              "filled_slots": 148,
+              "load_nops": 171,
+              "hilo_nops": 5,
+              "functions": 12,
+              "frames": 6
+            },
+            "frame": "320x240 16bpp crc32 564705ab"
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 40.94488188976378,
+            "data": 0.1352493660185968
+          },
+          "over_threshold": [
+            "text"
+          ],
+          "problems": []
+        },
+        "problems": []
+      },
+      {
+        "opt": "-O2",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 70,
+            "cycles": null,
+            "sizes": {
+              "text": 8188,
+              "data": 23676,
+              "bss": 1354
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 2017,
+              "nops": 165,
+              "delay_slots": 312,
+              "filled_slots": 235,
+              "load_nops": 67,
+              "hilo_nops": 21,
+              "functions": 12,
+              "frames": 4
+            },
+            "frame": "320x240 16bpp crc32 564705ab"
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 70,
+            "cycles": null,
+            "sizes": {
+              "text": 9436,
+              "data": 23692,
+              "bss": 1354
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 2329,
+              "nops": 307,
+              "delay_slots": 294,
+              "filled_slots": 157,
+              "load_nops": 162,
+              "hilo_nops": 8,
+              "functions": 8,
+              "frames": 5
+            },
+            "frame": "320x240 16bpp crc32 564705ab"
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 15.241817293600391,
+            "data": 0.0675789829363068
           },
           "over_threshold": [
             "text"
@@ -3771,7 +4191,8 @@
               "hilo_nops": 10,
               "functions": 18,
               "frames": 8
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3795,7 +4216,8 @@
               "hilo_nops": 2,
               "functions": 15,
               "frames": 9
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3836,7 +4258,8 @@
               "hilo_nops": 8,
               "functions": 15,
               "frames": 8
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3860,7 +4283,8 @@
               "hilo_nops": 8,
               "functions": 10,
               "frames": 8
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3911,7 +4335,8 @@
               "hilo_nops": 0,
               "functions": 7,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -3935,7 +4360,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 3
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -3976,7 +4402,8 @@
               "hilo_nops": 0,
               "functions": 5,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -4000,7 +4427,8 @@
               "hilo_nops": 0,
               "functions": 6,
               "frames": 3
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -4052,7 +4480,8 @@
               "hilo_nops": 0,
               "functions": 12,
               "frames": 5
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -4076,7 +4505,8 @@
               "hilo_nops": 0,
               "functions": 9,
               "frames": 5
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -4117,7 +4547,8 @@
               "hilo_nops": 0,
               "functions": 9,
               "frames": 5
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -4141,7 +4572,8 @@
               "hilo_nops": 0,
               "functions": 9,
               "frames": 4
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -4192,7 +4624,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -4216,7 +4649,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -4240,7 +4674,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -4264,7 +4699,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -4303,7 +4739,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -4327,7 +4764,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -4351,7 +4789,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -4375,7 +4814,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -4421,7 +4861,8 @@
               "hilo_nops": 0,
               "functions": 8,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -4445,7 +4886,8 @@
               "hilo_nops": 0,
               "functions": 8,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -4469,7 +4911,8 @@
               "hilo_nops": 0,
               "functions": 8,
               "frames": 4
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
@@ -4500,7 +4943,8 @@
               "hilo_nops": 0,
               "functions": 8,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -4524,7 +4968,8 @@
               "hilo_nops": 0,
               "functions": 8,
               "frames": 2
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -4548,7 +4993,8 @@
               "hilo_nops": 0,
               "functions": 8,
               "frames": 4
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
@@ -4588,7 +5034,8 @@
               "hilo_nops": 0,
               "functions": 169,
               "frames": 152
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -4612,7 +5059,8 @@
               "hilo_nops": 0,
               "functions": 169,
               "frames": 152
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -4636,7 +5084,8 @@
               "hilo_nops": 0,
               "functions": 169,
               "frames": 152
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -4660,7 +5109,8 @@
               "hilo_nops": 0,
               "functions": 162,
               "frames": 125
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -4702,7 +5152,8 @@
               "hilo_nops": 0,
               "functions": 160,
               "frames": 90
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-rt",
@@ -4726,7 +5177,8 @@
               "hilo_nops": 0,
               "functions": 160,
               "frames": 90
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "gcc-zig",
@@ -4750,7 +5202,8 @@
               "hilo_nops": 0,
               "functions": 160,
               "frames": 90
-            }
+            },
+            "frame": null
           },
           {
             "toolchain": "clang",
@@ -4774,7 +5227,8 @@
               "hilo_nops": 0,
               "functions": 161,
               "frames": 126
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": {
@@ -4823,7 +5277,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
@@ -4854,7 +5309,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
@@ -4896,7 +5352,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
@@ -4927,7 +5384,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
@@ -4969,7 +5427,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
@@ -5000,7 +5459,8 @@
               "hilo_nops": 0,
               "functions": 0,
               "frames": 0
-            }
+            },
+            "frame": null
           }
         ],
         "comparison": null,
