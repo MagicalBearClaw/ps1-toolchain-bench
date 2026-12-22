@@ -1,0 +1,13 @@
+# nugget's PSM player (third_party/nugget/psmplayer, unmodified) playing the
+# first 4000 events of its demo song. main.c checks the poll on which the last
+# one fires and the NOTE_ONs it queues, both worked out from test.psm in
+# Python with the PSM spec's timing.
+sources = [
+    "../../third_party/nugget/common/crt0/memory-c.c",
+    "../../third_party/nugget/common/crt0/memory-s.s",
+    "../../third_party/nugget/psmplayer/psmplayer.c",
+    "main.c",
+    "data.s",
+]
+toolchains = ["gcc", "clang"]
+timeout = 120

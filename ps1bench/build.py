@@ -135,9 +135,10 @@ class Toolchain:
     def prepare_runtime(self, opt: str, out: Path, log: list[str]) -> None:
         """Build the runtime library, for a toolchain that has no ready one."""
 
-    def compile_cmd(self, src: Path, obj: Path, opt: str,
+    def compile_cmd(self, src: Path, obj: Path, opt: str, include: tuple[Path, ...] = (),
                     cflags: tuple[str, ...] = ()) -> list[str]:
-        """cflags, the test's own options, apply to C sources only."""
+        """The test's own options: include directories for C and assembly,
+        cflags for C only."""
         raise NotImplementedError
 
     def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str) -> list[str]:
@@ -163,8 +164,9 @@ class Toolchain:
             if src.suffix == ".zig":
                 _run(zig_cmd(self.tools, src, obj, opt), log, zig_env())
             else:
-                own = spec.cflags if src in spec.sources else ()
-                _run(self.compile_cmd(src, obj, c_opt(opt), own), log)
+                own = src in spec.sources
+                _run(self.compile_cmd(src, obj, c_opt(opt), spec.include if own else (),
+                                      spec.cflags if own else ()), log)
             if src.suffix == ".c" and src in spec.sources:
                 c_objects.append(obj)
             objs.append(str(obj))
@@ -207,15 +209,16 @@ class Gcc(Toolchain):
     def objcopy(self) -> list[str]:
         return [self.prefix + "objcopy"]
 
-    def compile_cmd(self, src: Path, obj: Path, opt: str,
+    def compile_cmd(self, src: Path, obj: Path, opt: str, include: tuple[Path, ...] = (),
                     cflags: tuple[str, ...] = ()) -> list[str]:
+        own_inc = [f"-I{d}" for d in include]
         cc = self.prefix + "gcc"
         if src.suffix == ".s":
             # -msoft-float marks the object soft-float like the C code, so
             # the linker does not warn about mixing float ABIs.
-            return [cc, *ARCHFLAGS, "-msoft-float", f"-I{RUNTIME}", f"-I{NUGGET}", "-g", "-c",
-                    "-o", str(obj), str(src)]
-        return [cc, *ARCHFLAGS, *GCC_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *cflags,
+            return [cc, *ARCHFLAGS, "-msoft-float", f"-I{RUNTIME}", f"-I{NUGGET}", *own_inc, "-g",
+                    "-c", "-o", str(obj), str(src)]
+        return [cc, *ARCHFLAGS, *GCC_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *own_inc, *cflags,
                 "-c", "-o", str(obj), str(src)]
 
     def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str) -> list[str]:
@@ -280,12 +283,14 @@ class Clang(Toolchain):
     def objcopy(self) -> list[str]:
         return [self._tool("llvm-objcopy")]
 
-    def compile_cmd(self, src: Path, obj: Path, opt: str,
+    def compile_cmd(self, src: Path, obj: Path, opt: str, include: tuple[Path, ...] = (),
                     cflags: tuple[str, ...] = ()) -> list[str]:
+        own_inc = [f"-I{d}" for d in include]
         cc = [self._tool("clang"), *CLANG_TARGET]
         if src.suffix == ".s":
-            return [*cc, f"-I{RUNTIME}", f"-I{NUGGET}", "-g", "-c", "-o", str(obj), str(src)]
-        return [*cc, *CLANG_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *cflags,
+            return [*cc, f"-I{RUNTIME}", f"-I{NUGGET}", *own_inc, "-g", "-c", "-o", str(obj),
+                    str(src)]
+        return [*cc, *CLANG_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *own_inc, *cflags,
                 "-c", "-o", str(obj), str(src)]
 
     def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str) -> list[str]:

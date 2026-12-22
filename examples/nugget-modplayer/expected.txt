@@ -1,0 +1,4 @@
+4 channels, 10 orders
+wrapped after 3835 polls, 640 rows
+patterns: 1 0 2 3 1 0 2 3 4 5
+key ons: 633 640 512 74

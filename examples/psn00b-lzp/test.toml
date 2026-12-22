@@ -1,0 +1,16 @@
+# PSn00bSDK's lzp library (third_party/psn00bsdk, v0.24, unmodified) round-
+# tripping two of nugget's assets, built with PSn00bSDK's libc headers,
+# malloc and string functions. The compressed sizes in main.c are a native
+# build's of the same sources (UBSan clean); the CRCs are zlib's, of the files.
+sources = [
+    "../../third_party/psn00bsdk/libpsn00b/libc/malloc.c",
+    "../../third_party/psn00bsdk/libpsn00b/libc/string.c",
+    "../../third_party/psn00bsdk/libpsn00b/lzp/bit.c",
+    "../../third_party/psn00bsdk/libpsn00b/lzp/compress.c",
+    "../../third_party/psn00bsdk/libpsn00b/lzp/crc.c",
+    "main.c",
+    "data.s",
+]
+include = ["../../third_party/psn00bsdk/libpsn00b/include"]
+cflags = ["-DPSN00BSDK"]
+toolchains = ["gcc", "clang"]

@@ -56,11 +56,12 @@ class OptsTest(unittest.TestCase):
 
 class CflagsTest(unittest.TestCase):
     def test_default_is_none(self):
-        self.assertEqual(spec("").cflags, ())
+        self.assertEqual((spec("").include, spec("").cflags), ((), ()))
 
-    def test_include_dirs_are_relative_to_the_test_and_come_first(self):
-        s = spec('include = ["port"]\ncflags = ["-std=gnu89", "-DTIME"]')
-        self.assertEqual(s.cflags, (f"-I{s.dir / 'port'}", "-std=gnu89", "-DTIME"))
+    def test_include_dirs_are_relative_to_the_test(self):
+        s = spec('include = ["port", "."]\ncflags = ["-std=gnu89", "-DTIME"]')
+        self.assertEqual(s.include, (s.dir / "port", s.dir))
+        self.assertEqual(s.cflags, ("-std=gnu89", "-DTIME"))
 
     def test_rejects_a_string(self):
         for toml in ('cflags = "-DTIME"', 'include = "port"'):
