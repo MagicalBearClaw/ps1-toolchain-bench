@@ -28,7 +28,7 @@ def _run_formats(built: Build, spec, tools, out: Path) -> list[FormatRun]:
             continue
         r = emulator.run(tools.pcsx_exe, tools.bios, image, spec.timeout)
         (out / f"emulator-{fmt}.log").write_text(r.raw, encoding="utf-8")
-        runs.append(FormatRun(fmt, True, r.stdout, r.exit_code, r.error))
+        runs.append(FormatRun(fmt, True, spec.comparable(r.stdout), r.exit_code, r.error))
     return runs
 
 
@@ -43,7 +43,7 @@ def _build_and_run(toolchain, spec, opt, tools) -> Variant:
     result = emulator.run(tools.pcsx_exe, tools.bios, built.elf, spec.timeout)
     (out / "emulator.log").write_text(result.raw, encoding="utf-8")
     code = codestats.measure(tools.gcc_prefix + "objdump", built.elf, built.c_objects)
-    return Variant(toolchain.name, opt, built=True, stdout=result.stdout,
+    return Variant(toolchain.name, opt, built=True, stdout=spec.comparable(result.stdout),
                    exit_code=result.exit_code, cycles=result.cycles,
                    sizes=section_sizes(built.elf), error=result.error,
                    formats=_run_formats(built, spec, tools, out), code=code.as_dict())

@@ -1,5 +1,6 @@
 """Tool locations (tools.toml) and test definitions (test.toml)."""
 
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -58,7 +59,16 @@ class TestSpec:
     toolchains: tuple[str, ...] = TOOLCHAINS
     formats: tuple[str, ...] = ()
     opts: tuple[str, ...] = DEFAULT_OPTS
+    cflags: tuple[str, ...] = ()
     expected_stdout: str | None = field(default=None, repr=False)
+    stdout_ignore: tuple[re.Pattern, ...] = ()
+
+    def comparable(self, stdout: str | None) -> str | None:
+        """stdout without the lines stdout_ignore matches: what the checks compare."""
+        if stdout is None or not self.stdout_ignore:
+            return stdout
+        return "".join(line for line in stdout.splitlines(keepends=True)
+                       if not any(p.search(line) for p in self.stdout_ignore))
 
 
 def load_tools(path: Path) -> Tools:
@@ -97,6 +107,14 @@ def load_test(test_dir: Path) -> TestSpec:
               and "bin" (default none)
     opts      levels to build at, such as "O0" or "Os". "Osafe" is -O2 for C
               and ReleaseSafe for Zig (default "Os" and "O2")
+    include   directories to search for headers, relative to the test
+              directory (default none)
+    cflags    options for the test's own C sources, after the harness's, for
+              both compilers (default none)
+    stdout_ignore  regular expressions for output lines that may differ from
+              run to run or compiler to compiler, such as a benchmark's own
+              timing. Matching lines are left out of every stdout check and of
+              the report; emulator.log keeps them (default none)
     [thresholds]  text / data / cycles growth allowed against GCC, in
               percent (default 5 each)
 
@@ -135,8 +153,23 @@ def load_test(test_dir: Path) -> TestSpec:
     if not opts:
         raise ConfigError(f"{spec_file}: opts must not be empty")
 
+    cflags = []
+    for key, value in (("include", t.get("include", [])), ("cflags", t.get("cflags", []))):
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise ConfigError(f"{spec_file}: {key} must be a list of strings")
+    cflags += [f"-I{test_dir / d}" for d in t.get("include", [])]
+    cflags += t.get("cflags", [])
+
+    ignore = t.get("stdout_ignore", [])
+    if not isinstance(ignore, list) or not all(isinstance(v, str) for v in ignore):
+        raise ConfigError(f"{spec_file}: stdout_ignore must be a list of strings")
+    try:
+        ignore = tuple(re.compile(p) for p in ignore)
+    except re.error as e:
+        raise ConfigError(f"{spec_file}: stdout_ignore: {e}") from None
+
     expected = test_dir / "expected.txt"
-    return TestSpec(
+    spec = TestSpec(
         name=test_dir.relative_to(ROOT).as_posix(),
         dir=test_dir,
         sources=sources,
@@ -147,9 +180,13 @@ def load_test(test_dir: Path) -> TestSpec:
         toolchains=toolchains,
         formats=formats,
         opts=opts,
-        expected_stdout=expected.read_text(encoding="utf-8").replace("\r\n", "\n")
-        if expected.is_file() else None,
+        cflags=tuple(cflags),
+        stdout_ignore=ignore,
     )
+    if expected.is_file():
+        spec.expected_stdout = spec.comparable(
+            expected.read_text(encoding="utf-8").replace("\r\n", "\n"))
+    return spec
 
 
 def discover_tests() -> list[Path]:

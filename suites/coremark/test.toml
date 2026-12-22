@@ -1,0 +1,19 @@
+# CoreMark 1.0 (third_party/coremark, pinned at v1.02), built unmodified with
+# the port in this directory. The 2K performance run validates its own CRCs;
+# core_portme.c turns that verdict into the exit code. expected.txt holds the
+# CRCs of a native build of the same sources (simple/ port, UBSan clean).
+# Its "ERROR! Must execute for at least 10 secs" and "Errors detected" lines are
+# expected: a reportable CoreMark score needs a 10-second run, and this one is
+# a third of a second. The harness's cycle count is the result.
+sources = [
+    "../../third_party/coremark/core_list_join.c",
+    "../../third_party/coremark/core_main.c",
+    "../../third_party/coremark/core_matrix.c",
+    "../../third_party/coremark/core_state.c",
+    "../../third_party/coremark/core_util.c",
+    "core_portme.c",
+]
+include = [".", "../../third_party/coremark"]
+toolchains = ["gcc", "clang"]
+# The timing and the compiler's name differ between runs and compilers.
+stdout_ignore = ["^Total ticks", "^Total time", "^Iterations/Sec", "^Compiler version"]

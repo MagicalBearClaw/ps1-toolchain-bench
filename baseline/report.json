@@ -3043,6 +3043,285 @@
     ]
   },
   {
+    "name": "suites/coremark",
+    "status": "PASS",
+    "opts": [
+      {
+        "opt": "-Os",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 12873171,
+            "sizes": {
+              "text": 7468,
+              "data": 1436,
+              "bss": 2020
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 1836,
+              "nops": 161,
+              "delay_slots": 359,
+              "filled_slots": 278,
+              "load_nops": 77,
+              "hilo_nops": 3,
+              "functions": 36,
+              "frames": 14
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 14232202,
+            "sizes": {
+              "text": 8172,
+              "data": 1532,
+              "bss": 2020
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 2015,
+              "nops": 263,
+              "delay_slots": 342,
+              "filled_slots": 216,
+              "load_nops": 137,
+              "hilo_nops": 0,
+              "functions": 29,
+              "frames": 14
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 9.426888055704339,
+            "data": 6.685236768802229,
+            "cycles": 10.557080302902836
+          },
+          "over_threshold": [
+            "text",
+            "data",
+            "cycles"
+          ],
+          "problems": []
+        },
+        "problems": []
+      },
+      {
+        "opt": "-O2",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 10520698,
+            "sizes": {
+              "text": 10876,
+              "data": 1932,
+              "bss": 2020
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 2691,
+              "nops": 177,
+              "delay_slots": 437,
+              "filled_slots": 347,
+              "load_nops": 86,
+              "hilo_nops": 1,
+              "functions": 28,
+              "frames": 12
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 12841585,
+            "sizes": {
+              "text": 9164,
+              "data": 2056,
+              "bss": 2020
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 2263,
+              "nops": 285,
+              "delay_slots": 415,
+              "filled_slots": 269,
+              "load_nops": 139,
+              "hilo_nops": 0,
+              "functions": 22,
+              "frames": 9
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": -15.74108127988231,
+            "data": 6.418219461697722,
+            "cycles": 22.060199808035552
+          },
+          "over_threshold": [
+            "data",
+            "cycles"
+          ],
+          "problems": []
+        },
+        "problems": []
+      }
+    ],
+    "skipped": [
+      "gcc-rt: not used by this test",
+      "gcc-zig: not used by this test"
+    ]
+  },
+  {
+    "name": "suites/dhrystone",
+    "status": "PASS",
+    "opts": [
+      {
+        "opt": "-Os",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 29777167,
+            "sizes": {
+              "text": 10572,
+              "data": 1920,
+              "bss": 10512
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 781,
+              "nops": 35,
+              "delay_slots": 153,
+              "filled_slots": 132,
+              "load_nops": 14,
+              "hilo_nops": 0,
+              "functions": 17,
+              "frames": 5
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-Os",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 30317620,
+            "sizes": {
+              "text": 10988,
+              "data": 1508,
+              "bss": 10513
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 905,
+              "nops": 78,
+              "delay_slots": 154,
+              "filled_slots": 118,
+              "load_nops": 42,
+              "hilo_nops": 0,
+              "functions": 14,
+              "frames": 5
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 3.9349224366250475,
+            "data": -21.458333333333332,
+            "cycles": 1.8149913321169875
+          },
+          "over_threshold": [],
+          "problems": []
+        },
+        "problems": []
+      },
+      {
+        "opt": "-O2",
+        "variants": [
+          {
+            "toolchain": "gcc",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 23127168,
+            "sizes": {
+              "text": 10764,
+              "data": 1920,
+              "bss": 10512
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 837,
+              "nops": 34,
+              "delay_slots": 165,
+              "filled_slots": 150,
+              "load_nops": 19,
+              "hilo_nops": 0,
+              "functions": 13,
+              "frames": 5
+            }
+          },
+          {
+            "toolchain": "clang",
+            "opt": "-O2",
+            "built": true,
+            "exit_code": 0,
+            "cycles": 23677616,
+            "sizes": {
+              "text": 11068,
+              "data": 1508,
+              "bss": 10513
+            },
+            "error": null,
+            "formats": [],
+            "code": {
+              "instructions": 933,
+              "nops": 84,
+              "delay_slots": 152,
+              "filled_slots": 119,
+              "load_nops": 51,
+              "hilo_nops": 0,
+              "functions": 13,
+              "frames": 4
+            }
+          }
+        ],
+        "comparison": {
+          "deltas": {
+            "text": 2.824228911185433,
+            "data": -21.458333333333332,
+            "cycles": 2.380092538783823
+          },
+          "over_threshold": [],
+          "problems": []
+        },
+        "problems": []
+      }
+    ],
+    "skipped": [
+      "gcc-rt: not used by this test",
+      "gcc-zig: not used by this test"
+    ]
+  },
+  {
     "name": "hazard/noreorder-old-value",
     "status": "PASS",
     "opts": [
