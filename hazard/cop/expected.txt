@@ -1,0 +1,10 @@
+cop2 enabled       1
+noreorder mfc0     00000007
+noreorder mfc2     00000007
+reorder mfc0 = sr  1
+rfe 00             00
+rfe 10             14
+rfe 20             28
+rfe 30             3c
+cop2 off mfc2      00005a5a exc=1 code=11 ce=2
+cop2 on, then gte  600df00d exc=0

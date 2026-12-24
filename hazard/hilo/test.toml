@@ -1,0 +1,5 @@
+# H4 (MIC-25): HI/LO reads followed by HI/LO writes, hand-written and compiled.
+# Every line was checked against a native computation (README).
+sources = ["main.c", "kernel.c", "ops.s"]
+toolchains = ["gcc", "clang"]
+formats = ["ps-exe"]

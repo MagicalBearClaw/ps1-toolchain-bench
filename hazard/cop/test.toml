@@ -1,0 +1,5 @@
+# H5-H8 (MIC-25): COP0 and GTE read and write delays, COP2 enable, rfe.
+# expected.txt is what psx-spx says the R3000A and GTE do.
+sources = ["main.c", "ops.s", "../common/exc.c", "../common/handler.s"]
+toolchains = ["gcc", "clang"]
+formats = ["ps-exe"]

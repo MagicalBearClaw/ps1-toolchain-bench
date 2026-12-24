@@ -1,0 +1,11 @@
+# H5 (MIC-25): GTE write latency in reorder code. expected.txt is what
+# psx-spx says the GTE does, and PCSX-Redux models it.
+#
+# clang only: gas pads mtc2 before a read or a command with one nop, where
+# the GTE needs two instructions (three after IRGB). Its builds read the
+# value from before each write, on PCSX-Redux as psx-spx predicts. LLVM's
+# assembler pads by the GTE rule on r3000a (MIC-44). PS1 code built with gas
+# spaces GTE writes by hand, as psyqo's Safe accessors do.
+sources = ["main.c", "ops.s"]
+toolchains = ["clang"]
+formats = ["ps-exe"]

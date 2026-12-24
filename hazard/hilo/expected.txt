@@ -1,0 +1,8 @@
+mflo; mult  f8688860
+mfhi; div   00002770
+mflo; mtlo  eca8ac54
+mflo; label df5c47a0
+kernel 0 693214533
+kernel 1 -43136721
+kernel 2 106146457
+kernel 3 474743689

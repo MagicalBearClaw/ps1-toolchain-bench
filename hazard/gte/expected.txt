@@ -1,0 +1,8 @@
+mtc2; mfc2      12345678
+mtc2; mfc2      0bad0f00
+irgb            20220a00
+lzcr 0x00f00000 8
+lzcr 0xfff00000 12
+lzcr 0          32
+nclip           100
+nclip reversed  -100

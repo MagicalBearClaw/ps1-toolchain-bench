@@ -1,0 +1,22 @@
+noreorder lb       00000007
+noreorder lbu      00000007
+noreorder lh       00000007
+noreorder lhu      00000007
+noreorder lw       00000007
+lw; lwr            44443322
+lwl; lwr           55443322
+branch slot        00000007
+jal slot           00000007
+jr slot            00000007
+reorder lb         00000011
+reorder lbu        00000011
+reorder lh         00002211
+reorder lhu        00002211
+reorder lw         44332211
+reorder lwl; lwr   55443322
+kernel 0 1963261
+kernel 1 685749
+kernel 2 19
+kernel 3 -21
+kernel 4 1429519
+kernel 5 971235
