@@ -1,0 +1,4 @@
+after sb to exit port
+dma reread flags 3
+dma entries      32 of 32
+dma partial      8 of 8, next 00000000

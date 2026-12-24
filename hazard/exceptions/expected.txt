@@ -1,0 +1,20 @@
+lw +0        43322110 exc=0 code=0
+lw +1        00005a5a exc=1 code=4 badvaddr=buf+1
+lw +2        00005a5a exc=1 code=4 badvaddr=buf+2
+lh +0        00002110 exc=0 code=0
+lh +1        00005a5a exc=1 code=4 badvaddr=buf+1
+lhu +3       00005a5a exc=1 code=4 badvaddr=buf+3
+lb +3        00000043 exc=0 code=0
+sw +4        11223344 exc=0 code=0
+sw +6        11223344 exc=1 code=5 badvaddr=buf+6
+sh +5        11223344 exc=1 code=5 badvaddr=buf+5
+sb +7        bb223344 exc=0 code=0
+lwl/lwr +1   44433221 exc=0 code=0
+div 7/0      fffff8ff exc=0 code=0
+div -7/0     fffff901 exc=0 code=0
+divu 7/0     fffff8ff exc=0 code=0
+div min/-1   80000000 exc=0 code=0
+div 7/0 (C)  ffffffff exc=1 code=9
+add max+1    00005a5a exc=1 code=12
+addu max+1   80000000 exc=0 code=0
+break 7      00000000 exc=1 code=9

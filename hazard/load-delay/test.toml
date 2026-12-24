@@ -1,0 +1,6 @@
+# H1, H2, H3, H9 (MIC-25): load delay in hand-written code and compiled code.
+# The ops.s lines are what psx-spx says the R3000A does; the kernel lines
+# were checked against a native build of kernel.c.
+sources = ["main.c", "kernel.c", "ops.s"]
+toolchains = ["gcc", "clang"]
+formats = ["ps-exe"]

@@ -1,0 +1,8 @@
+# H11-H13 (MIC-25): unaligned accesses, divide by zero and overflow, add
+# overflow and break, caught by the handler in hazard/common.
+# expected.txt is what psx-spx says the R3000A does.
+sources = ["main.c", "ops.s", "../common/exc.c", "../common/handler.s"]
+toolchains = ["gcc", "clang"]
+formats = ["ps-exe"]
+# PCSX-Redux's own reports of each fault, with addresses that differ per build.
+stdout_ignore = ["^Unaligned address ", "^Signed overflow in "]

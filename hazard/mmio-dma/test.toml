@@ -1,0 +1,4 @@
+# H14, H15 (MIC-25): exit-port store width and DMA buffer ordering with
+# compiler barriers. expected.txt is what psx-spx says the hardware does.
+toolchains = ["gcc", "clang"]
+formats = ["ps-exe"]
