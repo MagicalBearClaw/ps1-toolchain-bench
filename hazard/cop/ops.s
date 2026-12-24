@@ -45,9 +45,7 @@ hz_rfe:
         mtc0    $t1, $12
         nop
         nop
-        # rfe. LLVM's assembler does not know the mnemonic yet (MIC-18); these
-        # are the bytes gas emits for it.
-        .word   0x42000010
+        rfe
         nop
         mfc0    $v0, $12
         nop

@@ -35,7 +35,5 @@ hz_handler:
         sw      $k0, 12($k1)
         addiu   $k0, $k0, 4             # resume after the faulting instruction
         jr      $k0
-        # rfe. LLVM's assembler does not know the mnemonic yet (MIC-18); these
-        # are the bytes gas emits for it.
-        .word   0x42000010
+        rfe
         .size   hz_handler, . - hz_handler

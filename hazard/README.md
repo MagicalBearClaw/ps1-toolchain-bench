@@ -51,9 +51,6 @@ behind. LLVM's assembler pads by the GTE rule on r3000a (MIC-44). GCC never
 emits COP2 instructions, and code built with gas spaces GTE writes by hand,
 as psyqo's `Safe` accessors do.
 
-`rfe` is written as `.word 0x42000010`, the bytes gas emits for it, until
-LLVM's assembler knows the mnemonic (MIC-18).
-
 ## Manual-only
 
 These can't be checked deterministically, or PCSX-Redux doesn't model them.
