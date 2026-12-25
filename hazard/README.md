@@ -27,6 +27,7 @@ must skip this tier.
 | `cop` | H5, H6, H7, H8 | Old value after `mfc0` and `mfc2` in `noreorder`; `mfc0` padded in `reorder`. `rfe` pops the KU/IE stack. With SR.CU2 off, `mfc2` raises Coprocessor Unusable (CE 2). Turning CU2 on and using the GTE at once works. |
 | `gte` | H5 | GTE write latency in `reorder`: `mtc2` then `mfc2`, IRGB then IR1–IR3, LZCS then LZCR, SXY0–2 then NCLIP. clang only (below). |
 | `exceptions` | H11, H12, H13 | Misaligned `lw lh lhu` raise AdEL and `sw sh` AdES, with BadVaddr; byte accesses and `lwl/lwr` don't fault. `div`/`divu` by zero and `div` INT_MIN/-1 results. The compiler's divide-by-zero check reaches `break 7`. `add` overflow raises Ov, `addu` doesn't. `break` raises Bp. |
+| `div-checks`, `div-checks-off`, `div-checks-psyq` | H12, H13 | Compiled `/` and `%` (signed and unsigned) by zero, INT_MIN/-1 and ordinary values, from one `main.c` built three ways. With the default check, each divide by zero reaches `break 7` and then reads the hardware's LO/HI. With `-mno-check-zero-division` nothing traps and the results are psx-spx's. With clang's `-mpsyq-div-check` (MIC-22), INT_MIN/-1 also reaches `break 6`; that build is clang only, since GCC has no such option. |
 | `mmio-dma` | H14, H15 | A byte store to the exit port does nothing. DMA channel 6 (OTC) fills a buffer the CPU stored to just before, with compiler barriers on both sides; the CPU then reads what the DMA wrote. |
 
 `common/` has the exception catcher that `cop` and `exceptions` use

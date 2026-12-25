@@ -1,0 +1,6 @@
+# H12, H13 (MIC-22): hazard/div-checks/main.c with -mno-check-zero-division.
+# Nothing traps; every divide gives the R3000A's own result.
+sources = ["../div-checks/main.c", "../common/exc.c", "../common/handler.s"]
+toolchains = ["gcc", "clang"]
+formats = ["ps-exe"]
+cflags = ["-mno-check-zero-division"]

@@ -1,0 +1,5 @@
+# H12, H13 (MIC-22): compiled divides with the default divide-by-zero check.
+# expected.txt is what psx-spx says the R3000A does; see main.c.
+sources = ["main.c", "../common/exc.c", "../common/handler.s"]
+toolchains = ["gcc", "clang"]
+formats = ["ps-exe"]
