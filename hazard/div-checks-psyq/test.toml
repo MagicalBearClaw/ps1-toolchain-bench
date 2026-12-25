@@ -1,0 +1,7 @@
+# H12, H13 (MIC-22): hazard/div-checks/main.c with clang -mpsyq-div-check,
+# the Psy-Q (ASPSX) divide check: INT_MIN / -1 also traps, with break 6.
+# GCC has no such option.
+sources = ["../div-checks/main.c", "../common/exc.c", "../common/handler.s"]
+toolchains = ["clang"]
+formats = ["ps-exe"]
+cflags = ["-mpsyq-div-check"]

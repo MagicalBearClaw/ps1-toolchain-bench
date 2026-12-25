@@ -1,0 +1,10 @@
+sdiv 7/0     ffffffff exc=0 brk=0
+sdiv -7/0    00000001 exc=0 brk=0
+srem 7/0     00000007 exc=0 brk=0
+srem -7/0    fffffff9 exc=0 brk=0
+udiv 7/0     ffffffff exc=0 brk=0
+urem 7/0     00000007 exc=0 brk=0
+sdiv min/-1  80000000 exc=0 brk=0
+srem min/-1  00000000 exc=0 brk=0
+sdiv 7/-1    fffffff9 exc=0 brk=0
+srem -7/7    00000000 exc=0 brk=0
