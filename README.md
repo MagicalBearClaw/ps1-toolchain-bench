@@ -61,6 +61,7 @@ cflags = ["-std=gnu89"]                  # for the test's own C files, after the
 stdout_ignore = ["^Total ticks"]         # regexes for output lines that may differ
 frames = 120           # stop a demo that never exits at this vsync and check its picture
 frame_call = "GPD_PlayFrame"             # with frames: count calls of this function instead
+hazard_allow = ["hz_old_*"]              # functions whose hazards are on purpose
 
 [thresholds]           # growth allowed against GCC, in percent (default 5)
 text = 5
@@ -128,6 +129,8 @@ The emulator does not show every MIPS I pipeline hazard. `bench hazards` reads G
 - instructions that MIPS I does not have.
 
 It follows branches. Without arguments it checks LLVM's psx compiler-rt and Zig's `compiler_rt`. Give it an object, archive or ELF to check that. It does not know the GTE's hazards.
+
+`bench run` runs the same check on every build that is ours, so a hazard fails the variant even when the emulator's output happens to be right. It checks the whole ELF of the clang, gcc-rt and gcc-zig variants, and the Zig objects of the gcc variant. The rest of a gcc build is not checked: gas pads GCC's code, and nugget's hand-written code is not ours to judge. A test whose hand-written code breaks a rule on purpose names those functions in `hazard_allow`, as whole names with `*` and `?` wildcards.
 
 ## What is measured
 

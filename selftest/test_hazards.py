@@ -1,6 +1,6 @@
 import unittest
 
-from ps1bench.hazards import check_function, parse, select
+from ps1bench.hazards import allowed, check_function, parse, select
 
 
 def check(*lines):
@@ -76,6 +76,30 @@ class IsaTest(unittest.TestCase):
                              " 4:\tsll\t$0,$0,0x0", " 8:\t.word\t0x4170001"])
         [(_, code)] = select(parse(listing), {"f": 8})
         self.assertEqual(check_function(code), [])
+
+    def test_lld_padding_after_a_function_without_a_size(self):
+        # Hand-written _start often has no .size: drop the padding at its end.
+        listing = "\n".join(["Disassembly of section .text:", "00000000 <_start>:",
+                             " 0:\tjr\t$31", " 4:\tsll\t$0,$0,0x0", " 8:\t.word\t0x4170001",
+                             " c:\t.word\t0x4170001"])
+        [(_, code)] = select(parse(listing), {})
+        self.assertEqual([ins.name for ins in code], ["jr", "sll"])
+        self.assertEqual(check_function(code), [])
+
+
+class AllowedTest(unittest.TestCase):
+    PROBLEMS = ["hz_old_lw (.text): load delay: 0: lw $2,0($4); 4: addu $3,$2,$0",
+                "main (.text): load delay: 8: lw $2,0($4); c: addu $3,$2,$0",
+                "_start (.text): not a MIPS I instruction: 10: teq $4,$0,0x7"]
+
+    def test_nothing_allowed(self):
+        self.assertEqual(allowed(self.PROBLEMS, ()), self.PROBLEMS)
+
+    def test_drops_the_named_functions(self):
+        self.assertEqual(allowed(self.PROBLEMS, ("hz_old_*", "_start")), self.PROBLEMS[1:2])
+
+    def test_whole_names_only(self):
+        self.assertEqual(allowed(self.PROBLEMS, ("mai", "hz_old")), self.PROBLEMS)
 
 
 if __name__ == "__main__":

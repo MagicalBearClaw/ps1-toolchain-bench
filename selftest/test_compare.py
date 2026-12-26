@@ -56,6 +56,12 @@ class CheckVariantTest(unittest.TestCase):
         self.assertEqual(problems, ["timed out after 60 s"])
 
 
+    def test_hazard_fails_a_variant_with_the_right_output(self):
+        problems = check_variant(variant(hazards=["f (.text): load delay: 0: lw $2,0($4); 4: addu $3,$2,$0"]),
+                                 expected_exit=0, expected_stdout="hi\n")
+        self.assertEqual(problems, ["hazard: f (.text): load delay: 0: lw $2,0($4); 4: addu $3,$2,$0"])
+
+
 class ComparePairTest(unittest.TestCase):
     def test_same_behaviour_within_threshold(self):
         cmp = compare_pair(variant(), variant(toolchain="clang", cycles=1040),

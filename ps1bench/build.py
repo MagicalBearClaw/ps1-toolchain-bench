@@ -63,10 +63,12 @@ def _run(cmd: list[str], log: list[str], env: dict[str, str] | None = None) -> N
 @dataclass
 class Build:
     """A linked test. images maps each other output format to its file.
-    c_objects are the objects of the test's own C sources."""
+    c_objects are the objects of the test's own C sources, zig_objects those
+    of its Zig sources."""
     elf: Path
     images: dict[str, Path] = field(default_factory=dict)
     c_objects: list[Path] = field(default_factory=list)
+    zig_objects: list[Path] = field(default_factory=list)
 
 
 def check_bin(binary: Path, exe: Path) -> str | None:
@@ -158,11 +160,12 @@ class Toolchain:
         if spec.runtime == "nugget":
             sources = NUGGET_RUNTIME + sources
 
-        log, objs, c_objects = [], [], []
+        log, objs, c_objects, zig_objects = [], [], [], []
         for i, src in enumerate(sources):
             obj = out / f"{i:02d}-{src.stem}.o"
             if src.suffix == ".zig":
                 _run(zig_cmd(self.tools, src, obj, opt), log, zig_env())
+                zig_objects.append(obj)
             else:
                 own = src in spec.sources
                 _run(self.compile_cmd(src, obj, c_opt(opt), spec.include if own else (),
@@ -175,7 +178,7 @@ class Toolchain:
         elf, exe = out / "test.elf", out / "test.ps-exe"
         _run(self.link_cmd(objs, elf, LDSCRIPTS, c_opt(opt)), log)
         _run(self.exe_cmd(elf, exe), log)
-        built = Build(elf, c_objects=c_objects)
+        built = Build(elf, c_objects=c_objects, zig_objects=zig_objects)
         if "ps-exe" in spec.formats:
             built.images["ps-exe"] = exe
         if "cpe" in spec.formats:

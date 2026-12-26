@@ -3,3 +3,5 @@
 runtime = "none"
 exit_code = 679
 formats = ["ps-exe"]
+# _start reads a load in its noreorder delay slot on purpose.
+hazard_allow = ["_start"]

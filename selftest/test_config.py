@@ -96,6 +96,19 @@ class StdoutIgnoreTest(unittest.TestCase):
                 spec(toml)
 
 
+class HazardAllowTest(unittest.TestCase):
+    def test_default_is_none(self):
+        self.assertEqual(spec("").hazard_allow, ())
+
+    def test_lists_function_names(self):
+        self.assertEqual(spec('hazard_allow = ["hz_old_*", "_start"]').hazard_allow,
+                         ("hz_old_*", "_start"))
+
+    def test_rejects_a_string(self):
+        with self.assertRaises(ConfigError):
+            spec('hazard_allow = "_start"')
+
+
 class BuiltinsTest(unittest.TestCase):
     def tools(self, clang_bin):
         return Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=clang_bin)
