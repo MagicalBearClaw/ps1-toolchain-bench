@@ -1,0 +1,2 @@
+abi: 60 types, 142 functions, 30 varargs
+failures: 0

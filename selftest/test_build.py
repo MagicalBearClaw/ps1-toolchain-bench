@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ps1bench.build import (EXE_HEADER_SIZE, Clang, Gcc, Unavailable, c_opt, check_bin,
-                            zig_cmd)
+from ps1bench.build import (EXE_HEADER_SIZE, Clang, Gcc, GccRt, GccZig, Unavailable, c_opt,
+                            check_bin, zig_cmd)
 from ps1bench.config import Tools
 
 
@@ -73,6 +73,25 @@ class CompileCmdTest(unittest.TestCase):
                 cmd = self.cmd(tc, "t.s")
                 self.assertNotIn("-std=gnu89", cmd)
                 self.assertIn(f"-I{Path('inc')}", cmd)
+
+
+class CrossTest(unittest.TestCase):
+    """A cross source is built by the other C compiler, so objects from GCC
+    and clang call each other in one program."""
+    tools = Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=Path("bin"))
+
+    def test_gcc_variants_build_it_with_clang(self):
+        for tc in (Gcc(self.tools), GccRt(self.tools), GccZig(self.tools)):
+            with self.subTest(tc.name):
+                self.assertEqual(tc.cross_compiler().name, "clang")
+
+    def test_clang_builds_it_with_gcc(self):
+        self.assertEqual(Clang(self.tools).cross_compiler().name, "gcc")
+
+    def test_gcc_needs_clang_for_it(self):
+        tools = Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=None)
+        with self.assertRaises(Unavailable):
+            Gcc(tools).cross_compiler().check_available()
 
 
 if __name__ == "__main__":
