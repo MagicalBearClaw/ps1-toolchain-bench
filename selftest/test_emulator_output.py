@@ -58,6 +58,18 @@ class FrameOutputTest(unittest.TestCase):
                              "80010238::Exec::4 (Lua Breakpoint) \r\nBENCH_CYCLES=")
         self.assertEqual(parse_output(raw).stdout, "hello from the PS1\n  indented line\n")
 
+    def test_callstack_tracker_log_is_not_output(self):
+        # The debugger's call stack tracker logs a store it cannot place,
+        # such as a large frame's register saves, in the middle of the
+        # program's output.
+        raw = SAMPLE.replace("  indented line", "8003aa64: [CS] Got 0x00000000 written to "
+                             "0x801ffc1c, but we don't have a callstack for it.\r\n  indented line")
+        self.assertEqual(parse_output(raw).stdout, "hello from the PS1\n  indented line\n")
+
+    def test_keeps_program_output_that_looks_similar(self):
+        raw = SAMPLE.replace("  indented line", "[CS] not a log line")
+        self.assertIn("[CS] not a log line", parse_output(raw).stdout)
+
     def test_24bpp_frame(self):
         raw = "BENCH_FRAME_W=640 \nBENCH_FRAME_H=480 \nBENCH_FRAME_BPP=1 \n"
         self.assertEqual(parse_output(raw).frame, (640, 480, 24))
