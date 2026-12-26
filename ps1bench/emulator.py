@@ -1,5 +1,6 @@
 """Run a PS1 executable headless in PCSX-Redux and collect what it did."""
 
+import re
 import struct
 import subprocess
 import zlib
@@ -12,6 +13,9 @@ BENCH_PREFIX = "BENCH_"
 QUIT_MARK = "BENCH_CYCLES="
 # What the emulator logs when the probe's frame_call breakpoint fires.
 BREAKPOINT_PREFIX = "Breakpoint triggered: "
+# What the debugger's call stack tracker logs, with the PC, when the program
+# stores to a stack slot it cannot place, such as a large frame's saves.
+CALLSTACK_LOG = re.compile(r"[0-9a-f]{8}: \[CS\] ")
 # PCSX.GPU.takeScreenShot()'s depth enum.
 FRAME_BPP = {0: 16, 1: 24}
 
@@ -41,7 +45,7 @@ def parse_output(raw: str) -> Output:
 
     The program's output is every line after the loader's "Successful: new PC"
     line, up to the quit marker, without the Lua probe's own lines and the
-    emulator's breakpoint log. Trailing
+    emulator's breakpoint and call stack logs. Trailing
     whitespace is stripped from each line (the BIOS TTY ends lines with CRLF).
     Cycles run from the shell being reached (the BIOS is booted and the
     executable is about to be loaded) to the emulator quitting.
@@ -61,7 +65,8 @@ def parse_output(raw: str) -> Output:
         if in_program:
             if line.startswith(QUIT_MARK):
                 in_program = False
-            elif not line.startswith((BENCH_PREFIX, BREAKPOINT_PREFIX)):
+            elif not (line.startswith((BENCH_PREFIX, BREAKPOINT_PREFIX))
+                      or CALLSTACK_LOG.match(line)):
                 program.append(line)
 
     cycles = None
