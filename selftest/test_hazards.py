@@ -1,6 +1,6 @@
 import unittest
 
-from ps1bench.hazards import allowed, check_function, parse, select
+from ps1bench.hazards import allowed, check_function, function_sizes, parse, select
 
 
 def check(*lines):
@@ -74,7 +74,7 @@ class IsaTest(unittest.TestCase):
     def test_lld_padding_after_a_function(self):
         listing = "\n".join(["Disassembly of section .text:", "00000000 <f>:", " 0:\tjr\t$31",
                              " 4:\tsll\t$0,$0,0x0", " 8:\t.word\t0x4170001"])
-        [(_, code)] = select(parse(listing), {"f": 8})
+        [(_, code)] = select(parse(listing), {("f", 0): 8})
         self.assertEqual(check_function(code), [])
 
     def test_lld_padding_after_a_function_without_a_size(self):
@@ -85,6 +85,25 @@ class IsaTest(unittest.TestCase):
         [(_, code)] = select(parse(listing), {})
         self.assertEqual([ins.name for ins in code], ["jr", "sll"])
         self.assertEqual(check_function(code), [])
+
+
+class SameNameTest(unittest.TestCase):
+    """Two files can each have a static function of the same name."""
+    listing = "\n".join(["Disassembly of section .text:",
+                         "00000000 <eq>:", " 0:\tjr\t$31", " 4:\tsll\t$0,$0,0x0",
+                         "00000008 <eq>:", " 8:\tlbu\t$2,0($4)", " c:\tsll\t$0,$0,0x0",
+                         " 10:\tjr\t$31", " 14:\tsll\t$0,$0,0x0"])
+
+    def test_sizes_by_name_and_address(self):
+        symbols = ("00000000 l     F .text\t00000008 eq\n"
+                   "00000008 l     F .text\t00000010 eq\n")
+        self.assertEqual(function_sizes(symbols), {("eq", 0): 8, ("eq", 8): 16})
+
+    def test_each_is_its_own_function(self):
+        chosen = select(parse(self.listing), {("eq", 0): 8, ("eq", 8): 16})
+        self.assertEqual([len(code) for _, code in chosen], [2, 4])
+        self.assertEqual([check_function(code) for _, code in chosen], [[], []])
+        self.assertEqual(allowed([f"{key}: x" for key, _ in chosen], ("eq",)), [])
 
 
 class AllowedTest(unittest.TestCase):

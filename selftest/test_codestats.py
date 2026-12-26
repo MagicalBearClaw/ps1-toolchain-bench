@@ -89,22 +89,22 @@ SYMBOL TABLE:
 class SelectTest(unittest.TestCase):
     def test_function_sizes(self):
         self.assertEqual(function_sizes(SYMBOLS),
-                         {"helper": 0x1c, "main": 0x40, "__nugget_bios_syscall_write": 8,
-                          "__truncdfsf2": 0x244})
+                         {("helper", 0): 0x1c, ("main", 0): 0x40,
+                          ("__nugget_bios_syscall_write", 0): 8, ("__truncdfsf2", 0): 0x244})
 
     def test_only_the_tests_functions(self):
         listing = "\n".join(["Disassembly of section .text:",
                              "00000000 <main>:", " 0:\tjr\t$31", " 4:\tsll\t$0,$0,0x0",
                              "00000008 <printf>:", " 8:\tjr\t$31", " c:\tsll\t$0,$0,0x0"])
         functions = parse(listing)
-        self.assertEqual([n for n, _ in select(functions, {"main": 8, "printf": 8}, {"main"})],
+        self.assertEqual([n for n, _ in select(functions, {("main", 0): 8, ("printf", 8): 8}, {"main"})],
                          ["main (.text)"])
 
     def test_padding_after_a_function_is_not_counted(self):
         listing = "\n".join(["Disassembly of section .text:", "00000000 <main>:",
                              " 0:\tbeq\t$0,$0,0 <main>", " 4:\tsll\t$0,$0,0x0",
                              " 8:\tsll\t$0,$0,0x0", " c:\t.word\t0x4170001"])
-        [(_, code)] = select(parse(listing), {"main": 8}, {"main"})
+        [(_, code)] = select(parse(listing), {("main", 0): 8}, {"main"})
         self.assertEqual(count(code), CodeStats(2, 1, 1, 0, functions=1))
 
 
