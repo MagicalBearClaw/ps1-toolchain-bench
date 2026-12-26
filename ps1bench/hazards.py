@@ -83,7 +83,11 @@ def parse(listing: str) -> dict[str, list[Instruction]]:
         if line.startswith("Disassembly of section "):
             section = line.removeprefix("Disassembly of section ").rstrip(":")
         elif m := FUNCTION.match(line):
-            current = functions.setdefault(f"{m[1]} ({section})", [])
+            # Static functions of two files can share a name: keep them apart.
+            key = f"{m[1]} ({section})"
+            if key in functions:
+                key += f" at {line.split()[0]}"
+            current = functions[key] = []
         elif m := RELOCATION.match(line):
             if m[1] != section:  # otherwise the listing has the right address
                 current[-1].target = None
@@ -96,17 +100,19 @@ def parse(listing: str) -> dict[str, list[Instruction]]:
     return functions
 
 
-def function_sizes(symbols: str) -> dict[str, int]:
-    """The functions defined in an `objdump -t` listing, with their sizes in bytes."""
+def function_sizes(symbols: str) -> dict[tuple[str, int], int]:
+    """The functions defined in an `objdump -t` listing, with their sizes in
+    bytes, by name and address: two files' static functions can share a name."""
     sizes = {}
     for line in symbols.splitlines():
         if (m := SYMBOL.match(line)) and m[1][6] == "F" and m[2] != "*UND*":
             # A hidden symbol is listed as ".hidden name".
-            sizes[m[3].split()[-1]] = int(line.split("\t")[1].split()[0], 16)
+            key = (m[3].split()[-1], int(line.split()[0], 16))
+            sizes[key] = int(line.split("\t")[1].split()[0], 16)
     return sizes
 
 
-def select(functions: dict[str, list[Instruction]], sizes: dict[str, int],
+def select(functions: dict[str, list[Instruction]], sizes: dict[tuple[str, int], int],
            names: set[str] | None = None):
     """The (key, code) pairs of parse() whose function is in names (default: all).
 
@@ -119,8 +125,9 @@ def select(functions: dict[str, list[Instruction]], sizes: dict[str, int],
     for key, code in functions.items():
         name = key.rsplit(" (", 1)[0]
         if (names is None or name in names) and code:
-            if name in sizes:
-                code = [ins for ins in code if ins.address < code[0].address + sizes[name]]
+            size = sizes.get((name, code[0].address))
+            if size is not None:
+                code = [ins for ins in code if ins.address < code[0].address + size]
             else:
                 while code and f"{code[-1].name} {code[-1].operands}" == LLD_PADDING:
                     code = code[:-1]

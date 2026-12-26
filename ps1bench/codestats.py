@@ -80,7 +80,7 @@ def measure(objdump: str, elf: Path, objects: list[Path]) -> CodeStats:
 
     names = set()
     for obj in objects:
-        names |= function_sizes(run("-t", str(obj))).keys()
+        names |= {name for name, _ in function_sizes(run("-t", str(obj)))}
     sizes = function_sizes(run("-t", str(elf)))
     total = CodeStats()
     for _, code in select(parse(run("-d", "-z", *OBJDUMP_FLAGS, str(elf))), sizes, names):
