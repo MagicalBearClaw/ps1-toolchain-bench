@@ -3,3 +3,5 @@
 sources = ["main.c", "ops.s", "../common/exc.c", "../common/handler.s"]
 toolchains = ["gcc", "clang"]
 formats = ["ps-exe"]
+# ops.s reads mfc0/mfc2 results in the delay slot on purpose.
+hazard_allow = ["hz_old_mfc0", "hz_old_mfc2"]

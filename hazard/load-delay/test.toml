@@ -4,3 +4,5 @@
 sources = ["main.c", "kernel.c", "ops.s"]
 toolchains = ["gcc", "clang"]
 formats = ["ps-exe"]
+# ops.s reads loads in the delay slot on purpose.
+hazard_allow = ["hz_old_*", "hz_returns_load"]

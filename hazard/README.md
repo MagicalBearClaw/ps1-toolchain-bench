@@ -14,8 +14,9 @@ Hand-written code is in `.s` files. In `.set noreorder` it is written
 exactly as it runs, so it tests the CPU. In `.set reorder` it leaves the
 padding to the assembler (gas for GCC builds, LLVM's for clang builds), so it
 tests the assembler. Some `noreorder` code breaks hazard rules on purpose:
-`bench hazards` reports these ELFs, and the scan in `bench run` (MIC-152)
-must skip this tier.
+`bench hazards` reports these ELFs. The scan in `bench run` (MIC-152) still
+checks this tier: each test names its deliberate functions in `hazard_allow`,
+so the compiled code next to them must pass.
 
 ## Tests
 

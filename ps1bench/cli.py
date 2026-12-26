@@ -17,6 +17,10 @@ from .runtime import check_parity
 
 
 NOT_USED = "not used by this test"
+# Toolchains whose whole program is ours: the fork's compiler-rt or Zig's
+# compiler_rt is linked in, and clang also builds crt0 and the C code. In the
+# gcc variant, gas pads GCC's code and only the Zig objects are ours.
+SCANNED_WHOLE = ("clang", "gcc-rt", "gcc-zig")
 BASELINE = ROOT / "baseline"
 
 
@@ -44,6 +48,19 @@ def _emulate(spec, tools, program: Path, frame_file: Path,
                         frame_file, FRAMES_EXIT_CODE, address)
 
 
+def scan_targets(toolchain: str, built: Build) -> list[Path]:
+    """The files of a build that the hazard checker must pass."""
+    return [built.elf] if toolchain in SCANNED_WHOLE else list(built.zig_objects)
+
+
+def _hazards_in(toolchain: str, built: Build, spec, tools) -> list[str]:
+    problems = []
+    for path in scan_targets(toolchain, built):
+        _, found = hazards.check_file(tools.gcc_prefix + "objdump", path)
+        problems += hazards.allowed(found, spec.hazard_allow)
+    return problems
+
+
 def _build_and_run(toolchain, spec, opt, tools) -> Variant:
     out = ROOT / "build" / spec.name / toolchain.name / opt.lstrip("-")
     try:
@@ -61,7 +78,7 @@ def _build_and_run(toolchain, spec, opt, tools) -> Variant:
                    exit_code=result.exit_code, cycles=cycles,
                    sizes=section_sizes(built.elf), error=result.error,
                    formats=_run_formats(built, spec, tools, out), code=code.as_dict(),
-                   frame=result.frame)
+                   frame=result.frame, hazards=_hazards_in(toolchain.name, built, spec, tools))
 
 
 def run_test(spec, opts, toolchains, tools, enforce_thresholds) -> report.TestResult:

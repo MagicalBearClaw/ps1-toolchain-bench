@@ -13,6 +13,7 @@ A load in the delay slot of a call, a return or another jump with an unknown
 target is reported, because the next instruction is not known.
 """
 
+import fnmatch
 import re
 import subprocess
 from dataclasses import dataclass
@@ -42,6 +43,8 @@ FUNCTION = re.compile(r"^[0-9a-f]+ <(.+)>:$")
 RELOCATION = re.compile(r"^\s*[0-9a-f]+: R_MIPS_\w+\s+(\S+)")
 # objdump -t: address, seven flag characters, section, size, name.
 SYMBOL = re.compile(r"^[0-9a-f]+ (.{7}) (\S+)\t[0-9a-f]+ (.+)$")
+# What lld fills the gaps between input sections with: a trap, not code.
+LLD_PADDING = ".word 0x4170001"
 
 
 @dataclass
@@ -108,14 +111,20 @@ def select(functions: dict[str, list[Instruction]], sizes: dict[str, int],
     """The (key, code) pairs of parse() whose function is in names (default: all).
 
     Each function is cut to its symbol's size: the listing runs on to the next
-    symbol, through alignment padding that is not part of the function.
+    symbol, through alignment padding that is not part of the function. A
+    function without a size, such as a hand-written _start, loses the lld
+    padding at its end instead.
     """
     chosen = []
     for key, code in functions.items():
         name = key.rsplit(" (", 1)[0]
         if (names is None or name in names) and code:
-            end = code[0].address + sizes.get(name, 4 * len(code))
-            chosen.append((key, [ins for ins in code if ins.address < end]))
+            if name in sizes:
+                code = [ins for ins in code if ins.address < code[0].address + sizes[name]]
+            else:
+                while code and f"{code[-1].name} {code[-1].operands}" == LLD_PADDING:
+                    code = code[:-1]
+            chosen.append((key, code))
     return chosen
 
 
@@ -165,3 +174,13 @@ def check_file(objdump: str, path: Path) -> tuple[int, list[str]]:
                                  "--no-show-raw-insn")), function_sizes(run("-t")))
     return (sum(len(code) for _, code in functions),
             [f"{name}: {p}" for name, code in functions for p in check_function(code)])
+
+
+def allowed(problems: list[str], patterns: tuple[str, ...]) -> list[str]:
+    """The problems of check_file outside the functions that patterns name.
+
+    A pattern is a whole function name, with fnmatch wildcards: a test whose
+    hand-written code has a hazard on purpose names its functions.
+    """
+    return [p for p in problems
+            if not any(fnmatch.fnmatchcase(p.split(" (", 1)[0], pat) for pat in patterns)]

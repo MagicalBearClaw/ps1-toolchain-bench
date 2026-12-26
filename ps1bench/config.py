@@ -68,6 +68,7 @@ class TestSpec:
     stdout_ignore: tuple[re.Pattern, ...] = ()
     frames: int | None = None
     frame_call: str | None = None
+    hazard_allow: tuple[str, ...] = ()
 
     def comparable(self, stdout: str | None) -> str | None:
         """stdout without the lines stdout_ignore matches: what the checks compare."""
@@ -131,6 +132,11 @@ def load_test(test_dir: Path) -> TestSpec:
               run to run or compiler to compiler, such as a benchmark's own
               timing. Matching lines are left out of every stdout check and of
               the report; emulator.log keeps them (default none)
+    hazard_allow  functions whose MIPS I hazards are on purpose, such as the
+              hand-written asm of a hazard test. Whole names, with fnmatch
+              wildcards (default none). Every other function of a clang,
+              gcc-rt or gcc-zig build, and the Zig code of a gcc build, must
+              pass the hazard checker
     [thresholds]  text / data / cycles growth allowed against GCC, in
               percent (default 5 each)
 
@@ -169,7 +175,7 @@ def load_test(test_dir: Path) -> TestSpec:
     if not opts:
         raise ConfigError(f"{spec_file}: opts must not be empty")
 
-    for key in ("include", "cflags"):
+    for key in ("include", "cflags", "hazard_allow"):
         value = t.get(key, [])
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             raise ConfigError(f"{spec_file}: {key} must be a list of strings")
@@ -214,6 +220,7 @@ def load_test(test_dir: Path) -> TestSpec:
         stdout_ignore=ignore,
         frames=frames,
         frame_call=frame_call,
+        hazard_allow=tuple(t.get("hazard_allow", [])),
     )
     if expected.is_file():
         spec.expected_stdout = spec.comparable(

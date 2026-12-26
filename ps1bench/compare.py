@@ -31,6 +31,7 @@ class Variant:
     formats: list[FormatRun] = field(default_factory=list)
     code: dict[str, int] = field(default_factory=dict)  # CodeStats of the test's C code
     frame: str | None = None  # the picture a `frames` test displayed, from describe_frame
+    hazards: list[str] = field(default_factory=list)  # from hazards.check_file
 
     def metric(self, name: str) -> int | None:
         return self.cycles if name == "cycles" else self.sizes.get(name)
@@ -53,10 +54,10 @@ def delta_pct(base: int, cand: int) -> float:
 def check_variant(v: Variant, expected_exit: int, expected_stdout: str | None,
                   expect_frame: bool = False) -> list[str]:
     """Problems with one variant on its own: build, run, exit code, expected
-    output, and the captured frame of a `frames` test."""
+    output, the captured frame of a `frames` test, and hazards in its code."""
     if v.error:
         return [v.error]
-    problems = []
+    problems = [f"hazard: {h}" for h in v.hazards]
     if expect_frame and v.frame is None:
         problems.append("no frame captured")
     if v.exit_code != expected_exit:
