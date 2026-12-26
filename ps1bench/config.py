@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TIERS = ("micro", "suites", "examples", "hazard", "zig")
+TIERS = ("micro", "suites", "examples", "hazard", "zig", "abi")
 TOOLCHAINS = ("gcc", "gcc-rt", "gcc-zig", "clang")
 # Output formats a test can ask for besides the ELF every test runs.
 FORMATS = ("ps-exe", "cpe", "bin")
@@ -69,6 +69,7 @@ class TestSpec:
     frames: int | None = None
     frame_call: str | None = None
     hazard_allow: tuple[str, ...] = ()
+    cross: tuple[Path, ...] = ()
 
     def comparable(self, stdout: str | None) -> str | None:
         """stdout without the lines stdout_ignore matches: what the checks compare."""
@@ -137,6 +138,11 @@ def load_test(test_dir: Path) -> TestSpec:
               wildcards (default none). Every other function of a clang,
               gcc-rt or gcc-zig build, and the Zig code of a gcc build, must
               pass the hazard checker
+    cross     C sources, from sources, built by the other C compiler: clang
+              in the gcc, gcc-rt and gcc-zig variants, GCC in the clang
+              variant. Each variant still links with its own linker and
+              runtime library. For tests of calls between GCC and clang
+              objects (default none)
     [thresholds]  text / data / cycles growth allowed against GCC, in
               percent (default 5 each)
 
@@ -175,11 +181,15 @@ def load_test(test_dir: Path) -> TestSpec:
     if not opts:
         raise ConfigError(f"{spec_file}: opts must not be empty")
 
-    for key in ("include", "cflags", "hazard_allow"):
+    for key in ("include", "cflags", "hazard_allow", "cross"):
         value = t.get(key, [])
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             raise ConfigError(f"{spec_file}: {key} must be a list of strings")
     include = tuple(test_dir / d for d in t.get("include", []))
+    cross = tuple(test_dir / s for s in t.get("cross", []))
+    for src in cross:
+        if src.suffix != ".c" or src not in sources:
+            raise ConfigError(f"{spec_file}: cross: {src.name} is not one of the test's C sources")
 
     ignore = t.get("stdout_ignore", [])
     if not isinstance(ignore, list) or not all(isinstance(v, str) for v in ignore):
@@ -221,6 +231,7 @@ def load_test(test_dir: Path) -> TestSpec:
         frames=frames,
         frame_call=frame_call,
         hazard_allow=tuple(t.get("hazard_allow", [])),
+        cross=cross,
     )
     if expected.is_file():
         spec.expected_stdout = spec.comparable(

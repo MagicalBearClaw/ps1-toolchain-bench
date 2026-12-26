@@ -22,8 +22,9 @@ class FakeToolchain:
 
 
 class ScanTargetsTest(unittest.TestCase):
-    def built(self, zig=()):
-        return Build(Path("t.elf"), c_objects=[Path("main.o")], zig_objects=list(zig))
+    def built(self, zig=(), clang=()):
+        return Build(Path("t.elf"), c_objects=[Path("main.o")], zig_objects=list(zig),
+                     clang_objects=list(clang))
 
     def test_ours_scan_the_whole_elf(self):
         for name in ("clang", "gcc-rt", "gcc-zig"):
@@ -33,6 +34,10 @@ class ScanTargetsTest(unittest.TestCase):
     def test_gcc_scans_only_zig_objects(self):
         self.assertEqual(cli.scan_targets("gcc", self.built()), [])
         self.assertEqual(cli.scan_targets("gcc", self.built([Path("z.o")])), [Path("z.o")])
+
+    def test_gcc_scans_the_objects_clang_built(self):
+        self.assertEqual(cli.scan_targets("gcc", self.built([Path("z.o")], [Path("c.o")])),
+                         [Path("z.o"), Path("c.o")])
 
 
 class RunTestHazardTest(unittest.TestCase):

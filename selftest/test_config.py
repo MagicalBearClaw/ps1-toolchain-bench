@@ -109,6 +109,30 @@ class HazardAllowTest(unittest.TestCase):
             spec('hazard_allow = "_start"')
 
 
+class CrossTest(unittest.TestCase):
+    def spec(self, toml):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "ROOT", Path(d)):
+            test = Path(d) / "micro" / "t"
+            test.mkdir(parents=True)
+            for name in ("main.c", "callee.c", "asm.s"):
+                (test / name).write_text("")
+            (test / "test.toml").write_text(toml)
+            return load_test(test), test
+
+    def test_default_is_none(self):
+        self.assertEqual(self.spec("")[0].cross, ())
+
+    def test_lists_sources_relative_to_the_test(self):
+        t, test = self.spec('cross = ["callee.c"]')
+        self.assertEqual(t.cross, (test / "callee.c",))
+
+    def test_rejects_a_file_that_is_not_a_c_source_of_the_test(self):
+        for toml in ('cross = ["other.c"]', 'cross = ["asm.s"]',
+                     'sources = ["main.c"]\ncross = ["callee.c"]', 'cross = "callee.c"'):
+            with self.subTest(toml), self.assertRaises(ConfigError):
+                self.spec(toml)
+
+
 class BuiltinsTest(unittest.TestCase):
     def tools(self, clang_bin):
         return Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=clang_bin)

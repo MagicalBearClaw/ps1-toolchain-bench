@@ -29,6 +29,7 @@ python -I bench.py report --save            # make the newest run the baseline
 python -I bench.py runtime                  # clang vs gas on the runtime's assembly
 python -I bench.py zig-build                # the psx Zig package, see "Zig programs"
 python -I bench.py hazards [files]          # look for MIPS I hazards in compiled code
+python -I bench.py abi-gen                   # regenerate abi/o32-calls, see "ABI"
 ```
 
 - `run` prints PASS or FAIL for each test and exits with 1 if any test failed.
@@ -46,7 +47,7 @@ A test **fails** when:
 
 ## Tests
 
-The five tiers are `micro/`, `suites/` (CoreMark, Dhrystone), `examples/` (nugget, PSn00bSDK), `hazard/` and `zig/`. A test is a directory under a tier with a `test.toml`. Every key in it is optional:
+The six tiers are `micro/`, `suites/` (CoreMark, Dhrystone), `examples/` (nugget, PSn00bSDK), `hazard/`, `zig/` and `abi/`. A test is a directory under a tier with a `test.toml`. Every key in it is optional:
 
 ```toml
 sources = ["main.c"]   # default: every .c, .s and .zig file in the directory
@@ -62,6 +63,7 @@ stdout_ignore = ["^Total ticks"]         # regexes for output lines that may dif
 frames = 120           # stop a demo that never exits at this vsync and check its picture
 frame_call = "GPD_PlayFrame"             # with frames: count calls of this function instead
 hazard_allow = ["hz_old_*"]              # functions whose hazards are on purpose
+cross = ["callee.c"]   # C sources built by the other compiler, see "ABI"
 
 [thresholds]           # growth allowed against GCC, in percent (default 5)
 text = 5
@@ -130,7 +132,22 @@ The emulator does not show every MIPS I pipeline hazard. `bench hazards` reads G
 
 It follows branches. Without arguments it checks LLVM's psx compiler-rt and Zig's `compiler_rt`. Give it an object, archive or ELF to check that. It does not know the GTE's hazards.
 
-`bench run` runs the same check on every build that is ours, so a hazard fails the variant even when the emulator's output happens to be right. It checks the whole ELF of the clang, gcc-rt and gcc-zig variants, and the Zig objects of the gcc variant. The rest of a gcc build is not checked: gas pads GCC's code, and nugget's hand-written code is not ours to judge. A test whose hand-written code breaks a rule on purpose names those functions in `hazard_allow`, as whole names with `*` and `?` wildcards.
+`bench run` runs the same check on every build that is ours, so a hazard fails the variant even when the emulator's output happens to be right. It checks the whole ELF of the clang, gcc-rt and gcc-zig variants, and the Zig objects and clang-built `cross` objects of the gcc variant. The rest of a gcc build is not checked: gas pads GCC's code, and nugget's hand-written code is not ours to judge. A test whose hand-written code breaks a rule on purpose names those functions in `hazard_allow`, as whole names with `*` and `?` wildcards.
+
+## ABI
+
+`abi/o32-calls` checks that objects from GCC and from clang call each other correctly, as Psy-Q libraries need. `ps1bench/abigen.py` generates it, in the style of GCC's struct-layout-1, and `python -I bench.py abi-gen` rewrites it. The output is checked in, and a self-test fails when it is stale.
+
+`callee.c` is the test's `cross` source: the gcc variant builds it with clang and links with GNU ld and libgcc, the clang variant builds it with GCC and links with lld and compiler-rt. `main.c` calls each `fN` in `callee.c`, which checks its arguments, calls `gN` in `main.c` with them and checks the result. Each program so tests both directions of a call, and the two variants swap compilers and linkers. Struct arguments are copied, so the callee overwrites its copies and the caller checks that its own objects did not change.
+
+It covers:
+- scalars, `long long`, soft `float`, `double` and `long double`, `_Bool`, pointers and enums, as arguments and return values;
+- structs and unions by value: small, large, odd-sized, packed, over-aligned, with bitfields, nested, split between registers and stack;
+- struct returns, which o32 always passes through memory: GCC's default is the same as nugget's `-fno-reg-struct-return`;
+- varargs, including structs and doubles, and a `va_list` passed to the other compiler's code;
+- layout: `sizeof`, `_Alignof` and `offsetof` of every type and a hash of the bytes of each bitfield struct, as each compiler sees them.
+
+Each failure prints the function and argument, such as `FAIL g12 arg 3`, or the layout entry.
 
 ## What is measured
 

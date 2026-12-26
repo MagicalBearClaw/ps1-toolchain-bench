@@ -64,11 +64,13 @@ def _run(cmd: list[str], log: list[str], env: dict[str, str] | None = None) -> N
 class Build:
     """A linked test. images maps each other output format to its file.
     c_objects are the objects of the test's own C sources, zig_objects those
-    of its Zig sources."""
+    of its Zig sources. clang_objects are those clang built in a GCC variant:
+    its cross sources."""
     elf: Path
     images: dict[str, Path] = field(default_factory=dict)
     c_objects: list[Path] = field(default_factory=list)
     zig_objects: list[Path] = field(default_factory=list)
+    clang_objects: list[Path] = field(default_factory=list)
 
 
 def check_bin(binary: Path, exe: Path) -> str | None:
@@ -134,6 +136,10 @@ class Toolchain:
     def check_available(self) -> None:
         """Raise Unavailable if the toolchain is missing something."""
 
+    def cross_compiler(self) -> "Toolchain":
+        """The other C compiler, which builds a test's cross sources."""
+        raise NotImplementedError
+
     def prepare_runtime(self, opt: str, out: Path, log: list[str]) -> None:
         """Build the runtime library, for a toolchain that has no ready one."""
 
@@ -155,12 +161,15 @@ class Toolchain:
 
     def build(self, spec: TestSpec, opt: str, out: Path) -> Build:
         self.check_available()
+        cross = self.cross_compiler() if spec.cross else None
+        if cross:
+            cross.check_available()
         out.mkdir(parents=True, exist_ok=True)
         sources = list(spec.sources)
         if spec.runtime == "nugget":
             sources = NUGGET_RUNTIME + sources
 
-        log, objs, c_objects, zig_objects = [], [], [], []
+        log, objs, c_objects, zig_objects, clang_objects = [], [], [], [], []
         for i, src in enumerate(sources):
             obj = out / f"{i:02d}-{src.stem}.o"
             if src.suffix == ".zig":
@@ -168,8 +177,11 @@ class Toolchain:
                 zig_objects.append(obj)
             else:
                 own = src in spec.sources
-                _run(self.compile_cmd(src, obj, c_opt(opt), spec.include if own else (),
-                                      spec.cflags if own else ()), log)
+                cc = cross if src in spec.cross else self
+                _run(cc.compile_cmd(src, obj, c_opt(opt), spec.include if own else (),
+                                    spec.cflags if own else ()), log)
+                if cc.name == "clang" and self.name != "clang":
+                    clang_objects.append(obj)
             if src.suffix == ".c" and src in spec.sources:
                 c_objects.append(obj)
             objs.append(str(obj))
@@ -178,7 +190,8 @@ class Toolchain:
         elf, exe = out / "test.elf", out / "test.ps-exe"
         _run(self.link_cmd(objs, elf, LDSCRIPTS, c_opt(opt)), log)
         _run(self.exe_cmd(elf, exe), log)
-        built = Build(elf, c_objects=c_objects, zig_objects=zig_objects)
+        built = Build(elf, c_objects=c_objects, zig_objects=zig_objects,
+                      clang_objects=clang_objects)
         if "ps-exe" in spec.formats:
             built.images["ps-exe"] = exe
         if "cpe" in spec.formats:
@@ -203,6 +216,9 @@ class Gcc(Toolchain):
     def __init__(self, tools: Tools):
         super().__init__(tools)
         self.prefix = tools.gcc_prefix
+
+    def cross_compiler(self) -> Toolchain:
+        return Clang(self.tools)
 
     def runtime_libs(self) -> list[str]:
         # nugget's common.mk links with -nostdlib and no -lgcc; the GCC
@@ -279,6 +295,9 @@ class Clang(Toolchain):
         if self.tools.clang_bin is None:
             raise Unavailable("no [clang] bin in tools.toml")
         _need_builtins(self.tools)
+
+    def cross_compiler(self) -> Toolchain:
+        return Gcc(self.tools)
 
     def _tool(self, name: str) -> str:
         return str(self.tools.clang_bin / name)

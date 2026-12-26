@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import codestats, emulator, hazards, report, zigbuild
+from . import abigen, codestats, emulator, hazards, report, zigbuild
 from .build import (ZIG_MODES, Build, BuildError, Clang, Gcc, GccRt, GccZig, Unavailable,
                     build_zig_runtime, check_bin)
 from .compare import FormatRun, Variant, check_formats, check_variant, compare_pair
@@ -50,7 +50,9 @@ def _emulate(spec, tools, program: Path, frame_file: Path,
 
 def scan_targets(toolchain: str, built: Build) -> list[Path]:
     """The files of a build that the hazard checker must pass."""
-    return [built.elf] if toolchain in SCANNED_WHOLE else list(built.zig_objects)
+    if toolchain in SCANNED_WHOLE:
+        return [built.elf]
+    return [*built.zig_objects, *built.clang_objects]
 
 
 def _hazards_in(toolchain: str, built: Build, spec, tools) -> list[str]:
@@ -234,6 +236,7 @@ def main(argv: list[str] | None = None) -> int:
     hz.add_argument("files", nargs="*", type=Path,
                     help="objects, archives or ELFs (default: both runtime libraries)")
     hz.add_argument("--tools", type=Path, default=ROOT / "tools.toml")
+    sub.add_parser("abi-gen", help="regenerate abi/o32-calls from ps1bench/abigen.py")
     args = p.parse_args(argv)
 
     try:
@@ -247,6 +250,8 @@ def main(argv: list[str] | None = None) -> int:
             return _runtime(load_tools(args.tools))
         if args.cmd == "hazards":
             return _hazards(load_tools(args.tools), args.files)
+        if args.cmd == "abi-gen":
+            return abigen.main()
         if args.cmd == "zig-build":
             return _zig_build(load_tools(args.tools))
 
