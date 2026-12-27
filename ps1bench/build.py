@@ -5,6 +5,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import psyq
 from .config import ROOT, TestSpec, Tools
 from .runtime import (CLANG_TARGET, CPE_LDSCRIPTS, CRT0, GCC_ARCHFLAGS as ARCHFLAGS, LDSCRIPTS,
                       PRINTF, RUNTIME)
@@ -36,6 +37,9 @@ ZIG_TARGET = ["-target", "mipsel-psx"]
 ZIG_FLAGS = ["-ffunction-sections", "-fdata-sections", "-fstrip"]
 ZIG_MODES = {"-O0": "Debug", "-Osafe": "ReleaseSafe", "-Os": "ReleaseSmall", "-O2": "ReleaseFast"}
 NUGGET_RUNTIME = [CRT0, PRINTF]
+PSYQ_BUILD = ROOT / "build" / "psyq"
+# nugget's GTE macros for the Psy-Q headers, without DMPSX.
+PSYQ_NUGGET_INCLUDE = NUGGET / "psyq" / "include"
 EXE_HEADER_SIZE = 2048
 EXE_HEADER_SECTION = ".PSX_EXE_Header"
 
@@ -116,6 +120,24 @@ def build_zig_runtime(tools: Tools, opt: str, out: Path, log: list[str]) -> Path
     return lib
 
 
+def psyq_dir(tools: Tools) -> Path:
+    """The converted Psy-Q SDK, converting it the first time."""
+    if tools.psyq_sdk is None:
+        raise Unavailable("no [psyq] sdk in tools.toml")
+    if tools.psyq_parser is None:
+        raise Unavailable("no [psyq] parser (psyq-obj-parser) in tools.toml")
+    try:
+        return psyq.convert(tools.psyq_sdk, tools.psyq_parser, tools.gcc_prefix + "ar", PSYQ_BUILD)
+    except (OSError, psyq.PsyqError) as e:
+        raise BuildError(f"cannot convert the Psy-Q SDK: {e}", str(e)) from None
+
+
+def psyq_link_args(lib_dir: Path, names: tuple[str, ...]) -> list[str]:
+    """Both drivers' options for Psy-Q libraries. They call each other in
+    every direction, so they go in one group, as in nugget's cube example."""
+    return [f"-L{lib_dir}", "-Wl,--start-group", *(f"-l{n}" for n in names), "-Wl,--end-group"]
+
+
 def zig_env() -> dict[str, str]:
     """Keep Zig's caches in build/."""
     cache = str(ROOT / "build" / "zig-cache")
@@ -149,7 +171,9 @@ class Toolchain:
         cflags for C only."""
         raise NotImplementedError
 
-    def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str) -> list[str]:
+    def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str,
+                 libs: list[str] = ()) -> list[str]:
+        """libs: libraries to link after objs, before the runtime library."""
         raise NotImplementedError
 
     def exe_cmd(self, elf: Path, exe: Path) -> list[str]:
@@ -165,6 +189,15 @@ class Toolchain:
         if cross:
             cross.check_available()
         out.mkdir(parents=True, exist_ok=True)
+        include, libs = spec.include, []
+        if spec.psyq:
+            converted = psyq_dir(self.tools)
+            include = (*include, converted / "include", PSYQ_NUGGET_INCLUDE)
+            missing = [n for n in spec.psyq if not (converted / "lib" / f"lib{n}.a").is_file()]
+            if missing:
+                raise BuildError(f"no Psy-Q library {', '.join(missing)}",
+                                 f"not in {converted / 'lib'}: {missing}")
+            libs = psyq_link_args(converted / "lib", spec.psyq)
         sources = list(spec.sources)
         if spec.runtime == "nugget":
             sources = NUGGET_RUNTIME + sources
@@ -178,7 +211,7 @@ class Toolchain:
             else:
                 own = src in spec.sources
                 cc = cross if src in spec.cross else self
-                _run(cc.compile_cmd(src, obj, c_opt(opt), spec.include if own else (),
+                _run(cc.compile_cmd(src, obj, c_opt(opt), include if own else (),
                                     spec.cflags if own else ()), log)
                 if cc.name == "clang" and self.name != "clang":
                     clang_objects.append(obj)
@@ -188,7 +221,7 @@ class Toolchain:
 
         self.prepare_runtime(opt, out, log)
         elf, exe = out / "test.elf", out / "test.ps-exe"
-        _run(self.link_cmd(objs, elf, LDSCRIPTS, c_opt(opt)), log)
+        _run(self.link_cmd(objs, elf, LDSCRIPTS, c_opt(opt), libs), log)
         _run(self.exe_cmd(elf, exe), log)
         built = Build(elf, c_objects=c_objects, zig_objects=zig_objects,
                       clang_objects=clang_objects)
@@ -197,7 +230,7 @@ class Toolchain:
         if "cpe" in spec.formats:
             # cpe.ld puts the CPE header in the image, as ps-exe.ld does.
             cpe_elf, cpe = out / "test-cpe.elf", out / "test.cpe"
-            _run(self.link_cmd(objs, cpe_elf, CPE_LDSCRIPTS, c_opt(opt)), log)
+            _run(self.link_cmd(objs, cpe_elf, CPE_LDSCRIPTS, c_opt(opt), libs), log)
             _run([*self.objcopy(), "-O", "binary", str(cpe_elf), str(cpe)], log)
             built.images["cpe"] = cpe
         if "bin" in spec.formats:
@@ -240,8 +273,9 @@ class Gcc(Toolchain):
         return [cc, *ARCHFLAGS, *GCC_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *own_inc, *cflags,
                 "-c", "-o", str(obj), str(src)]
 
-    def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str) -> list[str]:
-        return [self.prefix + "gcc", "-g", "-o", str(elf), *objs,
+    def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str,
+                 libs: list[str] = ()) -> list[str]:
+        return [self.prefix + "gcc", "-g", "-o", str(elf), *objs, *libs,
                 f"-Wl,-Map={elf.with_suffix('.map')}", "-nostdlib",
                 *(f"-T{s}" for s in scripts), "-static", "-Wl,--gc-sections", *ARCHFLAGS,
                 "-Wl,--oformat=elf32-littlemips", opt, "-fno-fuse-ops-with-volatile-access",
@@ -315,9 +349,10 @@ class Clang(Toolchain):
         return [*cc, *CLANG_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *own_inc, *cflags,
                 "-c", "-o", str(obj), str(src)]
 
-    def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str) -> list[str]:
-        # The driver picks ld.lld and adds the compiler-rt builtins.
-        return [self._tool("clang"), *CLANG_TARGET, "-o", str(elf), *objs,
+    def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str,
+                 libs: list[str] = ()) -> list[str]:
+        # The driver picks ld.lld and adds the compiler-rt builtins after libs.
+        return [self._tool("clang"), *CLANG_TARGET, "-o", str(elf), *objs, *libs,
                 f"-Wl,-Map={elf.with_suffix('.map')}", *(f"-T{s}" for s in scripts),
                 "-Wl,--gc-sections", "-Wl,--oformat=elf32-littlemips"]
 

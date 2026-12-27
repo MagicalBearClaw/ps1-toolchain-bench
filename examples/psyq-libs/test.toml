@@ -1,0 +1,13 @@
+# Calls into Sony's Psy-Q libraries (MIC-33): LIBC2, LIBGTE, LIBETC and
+# LIBGPU, converted from the SDK's .LIB files. GCC links them with GNU ld,
+# clang with lld. The Psy-Q headers declare functions K&R style, as `f()`,
+# which C23 reads as taking no arguments, so the test is built as C17.
+toolchains = ["gcc", "clang"]
+opts = ["O0", "Os", "O2"]
+psyq = ["c2", "gte", "etc", "gpu", "api"]
+cflags = ["-std=gnu17"]
+# Lines with link addresses: PCSX-Redux's note that LIBGTE's InitGeom patches
+# the BIOS's C0 table, and ResetGraph's own banner, which the emulator also
+# reports as a stray GPU word. nugget's 4.7 conversion of the libraries
+# prints the same, and the same `sqrt 99`: SquareRoot0 is approximate.
+stdout_ignore = ['^Found C0 patch hash ', '^ResetGraph:jtb=', '^Got an unknown GPU data word: ']

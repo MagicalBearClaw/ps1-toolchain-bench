@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from ps1bench.build import (EXE_HEADER_SIZE, Clang, Gcc, GccRt, GccZig, Unavailable, c_opt,
-                            check_bin, zig_cmd)
+                            check_bin, psyq_dir, psyq_link_args, zig_cmd)
 from ps1bench.config import Tools
 
 
@@ -92,6 +92,36 @@ class CrossTest(unittest.TestCase):
         tools = Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=None)
         with self.assertRaises(Unavailable):
             Gcc(tools).cross_compiler().check_available()
+
+
+class PsyqTest(unittest.TestCase):
+    """Psy-Q libraries link after the test's objects and before the runtime
+    library, in a group: they call each other in every direction."""
+    tools = Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=Path("bin"))
+    libs = psyq_link_args(Path("conv/lib"), ("etc", "gpu"))
+
+    def test_link_args(self):
+        self.assertEqual(self.libs, [f"-L{Path('conv/lib')}", "-Wl,--start-group", "-letc",
+                                     "-lgpu", "-Wl,--end-group"])
+
+    def test_each_linker_gets_them_before_its_runtime(self):
+        for tc, runtime in ((Gcc(self.tools), "-lgcc"), (Clang(self.tools), None)):
+            with self.subTest(tc.name):
+                cmd = tc.link_cmd(["a.o"], Path("t.elf"), [], "-O2", self.libs)
+                at = cmd.index("-letc")
+                self.assertGreater(at, cmd.index("a.o"))
+                if runtime:
+                    self.assertLess(at, cmd.index(runtime))
+
+    def test_unavailable_without_an_sdk(self):
+        with self.assertRaisesRegex(Unavailable, "psyq"):
+            psyq_dir(self.tools)
+
+    def test_unavailable_without_the_parser(self):
+        tools = Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=None,
+                      psyq_sdk=Path("sdk"))
+        with self.assertRaisesRegex(Unavailable, "parser"):
+            psyq_dir(tools)
 
 
 if __name__ == "__main__":

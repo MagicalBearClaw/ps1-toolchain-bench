@@ -20,6 +20,13 @@ Two more tests run nugget's own demos exactly as shipped (`demo.c`), as a render
 | `nugget-modplayer-demo` | `modplayer/demo.c`: a VU meter per channel | at vsync 120 | the four meters. The music is timed by root counter 1, as the vsyncs are by the GPU, so the picture depends on time, not on how fast the code is: it matched at all ten vsyncs tried from 2 to 600 |
 | `nugget-gpdplayer-demo` | `gpdplayer/demo.c`: the GPUDUMP test stream, looped | after 100 calls of `GPD_PlayFrame` | frame 40 of the second loop. By vsync count, clang `-Os` is a frame behind GCC from the start, since it misses the first vsync, and a vsync at a loop restart can catch a frame half drawn |
 
+Two tests link Sony's Psy-Q libraries, converted by the harness (see "Psy-Q libraries" in the top README). They are skipped without a Psy-Q SDK.
+
+| Test | Libraries | Checked against |
+|---|---|---|
+| `psyq-libs` | LIBC2 `sprintf`, string and `rand`/`qsort` calls; LIBGTE `rsin`, `rcos`, `SquareRoot0`, `RotMatrix`, `ApplyMatrixLV`; LIBETC/LIBGPU `ResetGraph` and a vsync callback | C semantics for the strings; the ANSI `rand` formula; a native float model of the rotation, which agrees to within 2 units of GTE rounding. `SquareRoot0(10000)` gives 99: nugget's own 4.7 conversion of the library gives the same |
+| `nugget-psyq-cube` | nugget's `cube/cube.c`: LIBGTE, LIBGPU and the debug font | the picture at the 91st `VSync` call, GCC against clang |
+
 PSn00bSDK is pinned at v0.24 (`third_party/psn00bsdk`, MPL 2.0).
 
 ## What bringing them up found in the LLVM fork

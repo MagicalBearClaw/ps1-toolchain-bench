@@ -15,6 +15,7 @@ The `clang` and `gcc-rt` variants need `ninja clang lld builtins llvm-objcopy ll
 1. Install the tools listed in [docs/tools.md](docs/tools.md): GCC 16.2 (`mipsel-none-elf`), PCSX-Redux CLI, and Python 3.11 or newer.
 2. Run `git submodule update --init` to fetch nugget, pinned to the commit the PCSX-Redux build uses, CoreMark, pinned at v1.02, and PSn00bSDK, pinned at v0.24.
 3. Copy `tools.example.toml` to `tools.toml` and set the paths. `tools.toml` is ignored by git.
+4. Optional: for the Psy-Q tests, set `[psyq]` in `tools.toml` to Sony's Psy-Q SDK and `psyq-obj-parser`. Without it, those tests are skipped.
 
 ## Usage
 
@@ -64,6 +65,7 @@ frames = 120           # stop a demo that never exits at this vsync and check it
 frame_call = "GPD_PlayFrame"             # with frames: count calls of this function instead
 hazard_allow = ["hz_old_*"]              # functions whose hazards are on purpose
 cross = ["callee.c"]   # C sources built by the other compiler, see "ABI"
+psyq = ["gpu", "etc"]  # Psy-Q libraries to link, see "Psy-Q libraries"
 
 [thresholds]           # growth allowed against GCC, in percent (default 5)
 text = 5
@@ -148,6 +150,30 @@ It covers:
 - layout: `sizeof`, `_Alignof` and `offsetof` of every type and a hash of the bytes of each bitfield struct, as each compiler sees them.
 
 Each failure prints the function and argument, such as `FAIL g12 arg 3`, or the layout entry.
+
+## Psy-Q libraries
+
+Sony's Psy-Q libraries link into GCC and clang programs alike. The SDK is Sony's, so it is not in this repository: `[psyq]` in `tools.toml` names the SDK directory (the one with `lib/` and `include/`) and pcsx-redux's `psyq-obj-parser`. [docs/tools.md](docs/tools.md) says where they came from.
+
+A test lists the libraries it needs in `psyq`, by short name: `"etc"` is `LIBETC.LIB`. The first build that needs them converts the whole SDK into `build/psyq/`, as [nugget's psyq/README.md](third_party/nugget/psyq/README.md) describes, and later builds reuse it:
+
+1. Each `.LIB` is split into its Psy-Q objects (`ps1bench/psyq.py`).
+2. `psyq-obj-parser <object> -n -o <object>.o` converts each object to ELF.
+3. `mipsel-none-elf-ar rcs lib<name>.a` archives them again.
+4. The headers are copied with lowercase names, as nugget's code includes them.
+
+The libraries link in a group (`--start-group`), after the test's objects and nugget's crt0 and before the runtime library: GNU ld in the gcc variant, lld in the clang variant. The include path gets the SDK's headers and nugget's `psyq/include` (its GTE macros without DMPSX).
+
+Two tests use them. Both pass with GCC and clang:
+- `examples/psyq-libs` calls LIBC2, LIBGTE, LIBETC and LIBGPU and prints the results. Each call is a REL26 relocation and each table access a HI16/LO16 pair. `sprintf`'s format `switch` is a table of REL32 words, and so is LIBETC's interrupt dispatch, which its vsync callback goes through.
+- `examples/nugget-psyq-cube` is nugget's `cube` example, unmodified: LIBGTE and LIBGPU draw a cube and the debug font. GCC and clang must draw the same picture.
+
+Limits:
+- **crt0 objects** (`2MBYTE.OBJ`, `8MBYTE.OBJ`, `NOHEAP.OBJ`, `NONE3.OBJ`) are not converted: they need their own linker script. nugget's crt0 replaces them. In the libraries, only LIBSN's `SNMAIN` (also a crt0) and `CACHE` fail to convert. Both are left out of `libsn.a` and listed in `build/psyq/skipped.txt`.
+- **`lui`/`ori` pairs** cannot be relocated: `psyq-obj-parser` only converts HI16 with an add (`addiu`, or a load or store offset), as Sony's libraries use. Sony's compiler made no `ori` pairs in them.
+- **`.comm` symbols** become `.bss` symbols, `psyq-obj-parser`'s default. Its `-c` option keeps them as ELF COMMON instead, which Psy-Q code with shared tentative definitions and `-fcommon` would need. The harness does not use it.
+- **Headers** declare functions K&R style, as `f()`. C23, GCC 15's default, reads that as taking no arguments, so tests that include them set `cflags = ["-std=gnu17"]`. The headers also need a set include order, as `cube.c` notes.
+- **Module names** in a `.LIB` are cut to 8 characters, so LIBGTE has 30 modules whose name another one shares, such as three `SMP_00_1`. Each gets its own file here (`smp_00_1-2.o`). nugget's converted `psyq-4.7-converted` archive has only one of each: its `libgte.a` has 509 members, not 539, and lacks `LightColor` and `OuterProduct0`.
 
 ## What is measured
 

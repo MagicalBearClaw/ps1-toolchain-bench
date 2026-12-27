@@ -21,6 +21,8 @@ The shims are `.cmd` wrappers so that tool DLLs (ffmpeg, a plain `gdb.exe`) stay
 | mkpsxiso / dumpsxiso | 2.30 | GitHub `Lameguy64/mkpsxiso` release `v2.30`, `mkpsxiso-2.30-win64.zip` | `7D3963CD322DF365766CEE1DBC3E405EA103BBE4E11C0DB86C9688B32F5A1017` |
 | psyq-obj-parser | pcsx-redux `34d3f593c25d` | built from source (see below) | — |
 | gh | 2.104.0 | `winget install GitHub.cli` | — |
+| Psy-Q SDK | 4.6 | `https://psx.arthus.net/sdk/Psy-Q/PSYQ_SDK.zip` | `3897AE48480CFC7808D14ADD8D7171C09FE05800C36480E4005030FF77DAD5C6` |
+| Psy-Q libraries, converted | 4.7 | `http://psx.arthus.net/sdk/Psy-Q/psyq-4.7-converted-full.7z` | `D7ECB1C378AB91E27A9B2B9B207123B661D5E33E99EC7BB09E8C8924FEDE3664` |
 
 The GCC archive is the one nugget's `mips.ps1` installs (`mips install 16.2.0`).
 It is stock GCC with no PS1 patches. I downloaded it directly so that nothing
@@ -66,6 +68,25 @@ git -C $src submodule update --init --depth 1 -- third_party/args third_party/fm
 msbuild $src\vsprojects\pcsx-redux.sln /t:restore /p:RestorePackagesConfig=true
 msbuild $src\vsprojects\psyq-obj-parser\psyq-obj-parser.vcxproj /m /p:Configuration=Release /p:Platform=x64 "/p:SolutionDir=$src\vsprojects\"
 Copy-Item $src\vsprojects\x64\Release\psyq-obj-parser.exe G:\git\ps1-tools\bin
+```
+
+### Psy-Q SDK
+
+Downloaded 2026-12-26 for MIC-33, from the links on psx.dev's getting-started
+page. The SDK is Sony's and has no license for redistribution, so it stays
+outside every repository, under `G:\git\ps1-tools\psyq`:
+
+* `4.6-sdk\psyq`: `PSYQ_SDK.zip`, the original SDK. `[psyq] sdk` in
+  `tools.toml` points here; the harness converts its `lib\*.LIB` itself.
+* `4.7-converted`: the libraries as nugget users get them, already converted.
+  Only for comparison.
+
+```powershell
+$t = 'G:\git\ps1-tools'; $d = "$t\dl"; $z = 'C:\Program Files\7-Zip\7z.exe'
+curl.exe -fL -o $d\PSYQ_SDK.zip https://psx.arthus.net/sdk/Psy-Q/PSYQ_SDK.zip
+curl.exe -fL -o $d\psyq-4.7-converted-full.7z http://psx.arthus.net/sdk/Psy-Q/psyq-4.7-converted-full.7z
+& $z x -o"$t\psyq\4.6-sdk" $d\PSYQ_SDK.zip
+& $z x -o"$t\psyq\4.7-converted" $d\psyq-4.7-converted-full.7z
 ```
 
 ## Headless PCSX-Redux
