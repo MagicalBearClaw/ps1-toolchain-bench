@@ -19,3 +19,11 @@ bin = "G:/git/llvm-project-ps1-mips/build/bin"
 # The PS1 Zig fork, built by its ps1\scripts\build-zig.ps1. Tests with .zig
 # sources are skipped without it.
 exe = "G:/git/zig-ps1/build/stage3/bin/zig.exe"
+
+[psyq]
+# Sony's Psy-Q SDK, for tests with `psyq` libraries: the directory with lib/
+# (the original .LIB files) and include/. It is Sony's and is not in this
+# repository; docs/tools.md says where it came from. psyq-obj-parser is
+# pcsx-redux's converter. Tests with psyq libraries are skipped without both.
+sdk = "G:/git/ps1-tools/psyq/4.6-sdk/psyq"
+parser = "G:/git/ps1-tools/bin/psyq-obj-parser.exe"

@@ -29,6 +29,10 @@ class Tools:
     bios: Path
     clang_bin: Path | None
     zig_exe: Path | None = None
+    # Sony's Psy-Q SDK (the directory with lib/ and include/) and
+    # pcsx-redux's psyq-obj-parser, for tests with psyq libraries.
+    psyq_sdk: Path | None = None
+    psyq_parser: Path | None = None
 
     @property
     def zig_lib(self) -> Path:
@@ -70,6 +74,7 @@ class TestSpec:
     frame_call: str | None = None
     hazard_allow: tuple[str, ...] = ()
     cross: tuple[Path, ...] = ()
+    psyq: tuple[str, ...] = ()
 
     def comparable(self, stdout: str | None) -> str | None:
         """stdout without the lines stdout_ignore matches: what the checks compare."""
@@ -88,12 +93,15 @@ def load_tools(path: Path) -> Tools:
     try:
         clang = t.get("clang", {})
         zig = t.get("zig", {})
+        psyq = t.get("psyq", {})
         return Tools(
             gcc_prefix=t["gcc"]["prefix"],
             pcsx_exe=Path(t["pcsx-redux"]["exe"]),
             bios=Path(t["pcsx-redux"]["bios"]),
             clang_bin=Path(clang["bin"]) if clang.get("bin") else None,
             zig_exe=Path(zig["exe"]) if zig.get("exe") else None,
+            psyq_sdk=Path(psyq["sdk"]) if psyq.get("sdk") else None,
+            psyq_parser=Path(psyq["parser"]) if psyq.get("parser") else None,
         )
     except KeyError as e:
         raise ConfigError(f"{path}: missing key {e}") from None
@@ -143,6 +151,11 @@ def load_test(test_dir: Path) -> TestSpec:
               variant. Each variant still links with its own linker and
               runtime library. For tests of calls between GCC and clang
               objects (default none)
+    psyq      Psy-Q libraries to link, by short name: "etc" for LIBETC.LIB.
+              The harness converts the SDK that tools.toml names, adds its
+              headers and links the libraries in a group, after the test's
+              objects and before the runtime library. The test is skipped
+              without an SDK (default none)
     [thresholds]  text / data / cycles growth allowed against GCC, in
               percent (default 5 each)
 
@@ -181,7 +194,7 @@ def load_test(test_dir: Path) -> TestSpec:
     if not opts:
         raise ConfigError(f"{spec_file}: opts must not be empty")
 
-    for key in ("include", "cflags", "hazard_allow", "cross"):
+    for key in ("include", "cflags", "hazard_allow", "cross", "psyq"):
         value = t.get(key, [])
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             raise ConfigError(f"{spec_file}: {key} must be a list of strings")
@@ -190,6 +203,12 @@ def load_test(test_dir: Path) -> TestSpec:
     for src in cross:
         if src.suffix != ".c" or src not in sources:
             raise ConfigError(f"{spec_file}: cross: {src.name} is not one of the test's C sources")
+
+    psyq = tuple(t.get("psyq", []))
+    for lib in psyq:
+        if not re.fullmatch(r"[a-z0-9_]+", lib):
+            raise ConfigError(f"{spec_file}: psyq: {lib!r} is not a library's short name, "
+                              "such as \"etc\" for LIBETC.LIB")
 
     ignore = t.get("stdout_ignore", [])
     if not isinstance(ignore, list) or not all(isinstance(v, str) for v in ignore):
@@ -232,6 +251,7 @@ def load_test(test_dir: Path) -> TestSpec:
         frame_call=frame_call,
         hazard_allow=tuple(t.get("hazard_allow", [])),
         cross=cross,
+        psyq=psyq,
     )
     if expected.is_file():
         spec.expected_stdout = spec.comparable(

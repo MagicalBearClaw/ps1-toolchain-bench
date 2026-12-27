@@ -1,0 +1,16 @@
+# nugget's Psy-Q example (third_party/nugget/cube/cube.c), unmodified: a
+# rotating cube drawn with Sony's LIBGTE and LIBGPU and a debug font, linked
+# with the converted Psy-Q libraries (MIC-33). The harness stops it at the
+# 91st VSync call and compares the picture. By then DrawSync has waited for
+# the frame before, so the picture does not depend on how fast the code is.
+# The Psy-Q headers are K&R style, so it is built as C17, as for
+# examples/psyq-libs.
+sources = ["../../third_party/nugget/cube/cube.c"]
+toolchains = ["gcc", "clang"]
+psyq = ["gpu", "gte", "etc", "api", "c2"]
+cflags = ["-std=gnu17"]
+frames = 90
+frame_call = "VSync"
+timeout = 30
+# Lines with link addresses, as in examples/psyq-libs.
+stdout_ignore = ['^Found C0 patch hash ', '^ResetGraph:jtb=', '^Got an unknown GPU data word: ']

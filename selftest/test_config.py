@@ -5,7 +5,8 @@ from unittest import mock
 
 from ps1bench import config
 from ps1bench.build import Clang, GccRt, Unavailable
-from ps1bench.config import DEFAULT_OPTS, TOOLCHAINS, ConfigError, Tools, load_test
+from ps1bench.config import (DEFAULT_OPTS, TOOLCHAINS, ConfigError, Tools, load_test,
+                             load_tools)
 
 
 def spec(toml):
@@ -131,6 +132,45 @@ class CrossTest(unittest.TestCase):
                      'sources = ["main.c"]\ncross = ["callee.c"]', 'cross = "callee.c"'):
             with self.subTest(toml), self.assertRaises(ConfigError):
                 self.spec(toml)
+
+
+class PsyqSpecTest(unittest.TestCase):
+    def spec(self, toml):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "ROOT", Path(d)):
+            test = Path(d) / "examples" / "t"
+            test.mkdir(parents=True)
+            (test / "main.c").write_text("")
+            (test / "test.toml").write_text(toml)
+            return load_test(test)
+
+    def test_default_is_none(self):
+        self.assertEqual(self.spec("").psyq, ())
+
+    def test_lists_libraries_by_short_name(self):
+        self.assertEqual(self.spec('psyq = ["etc", "gpu"]').psyq, ("etc", "gpu"))
+
+    def test_rejects_other_names(self):
+        for toml in ('psyq = "etc"', 'psyq = ["libetc.a"]', 'psyq = ["-lgpu"]', 'psyq = ["ETC"]'):
+            with self.subTest(toml), self.assertRaises(ConfigError):
+                self.spec(toml)
+
+
+class PsyqToolsTest(unittest.TestCase):
+    def load(self, extra):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "tools.toml"
+            path.write_text('[gcc]\nprefix = "p-"\n[pcsx-redux]\nexe = "x"\nbios = "b"\n' + extra)
+            return load_tools(path)
+
+    def test_optional(self):
+        tools = self.load("")
+        self.assertIsNone(tools.psyq_sdk)
+        self.assertIsNone(tools.psyq_parser)
+
+    def test_reads_sdk_and_parser(self):
+        tools = self.load('[psyq]\nsdk = "G:/sdk"\nparser = "G:/p.exe"\n')
+        self.assertEqual(tools.psyq_sdk, Path("G:/sdk"))
+        self.assertEqual(tools.psyq_parser, Path("G:/p.exe"))
 
 
 class BuiltinsTest(unittest.TestCase):

@@ -1,0 +1,11 @@
+sprintf: -42|   42|42   |beef|BEEF|10|Z|psx|%|3000000000|00001234
+sprintf: long=123456789
+strlen 11 strcmp 1 1 strchr Station
+memset/memcpy xxxx!
+atoi -1234 strtol 255
+rand 16838 5758 10113 17515
+qsort -77 -3 0 1 5 7 42 99
+rsin 2896 rcos 0 sqrt 99
+rot 3711 -739 1567 / 1651 2623 -2676 / -523 3057 2675
+apply 2949 3631 336
+vsync callback ran: 1
