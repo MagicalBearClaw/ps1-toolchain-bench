@@ -22,6 +22,14 @@ _start:
 
         sll     $t2, $t2, 4
         addu    $t3, $t1, $t2       # pcsx_exit(679)
+.ifdef BENCH_DISC
+        # The hardware disc (MIC-40): back to the launcher, through the
+        # return vector at 0x801C0000 (include/disc.h).
+        lui     $t4, 0x801c
+        lw      $t4, 0($t4)
+        move    $a0, $t3
+        jr      $t4
+.endif
         lui     $t4, 0x1f80
         sh      $t3, 0x2082($t4)    # 16-bit store, as nugget's pcsx_exit
 1:      b       1b
