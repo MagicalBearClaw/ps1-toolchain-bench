@@ -119,6 +119,21 @@ def _lua_string(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def run_iso(exe: Path, bios: Path, cue: Path, timeout: float) -> RunResult:
+    """Boot the BIOS from a disc image, as the console would, and run until
+    something calls pcsx_exit(). stdout is everything the emulator printed."""
+    cmd = [str(exe), "-cli", "-stdout", "-testmode", "-no-ui", "-interpreter", "-run",
+           "-bios", str(bios), "-iso", str(cue)]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, timeout=timeout,
+                              stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired as e:
+        raw = (e.stdout or b"").decode("utf-8", "replace")
+        return RunResult(None, raw, None, f"timed out after {timeout:g} s", raw)
+    raw = proc.stdout.decode("utf-8", "replace") + proc.stderr.decode("utf-8", "replace")
+    return RunResult(proc.returncode, raw, None, None, raw)
+
+
 def run(exe: Path, bios: Path, program: Path, timeout: float, frames: int | None = None,
         frame_file: Path | None = None, frames_exit: int = 0,
         frame_address: int | None = None) -> RunResult:

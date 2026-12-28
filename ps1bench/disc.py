@@ -9,7 +9,10 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .build import Gcc, _run
+import shutil
+from xml.sax.saxutils import quoteattr
+
+from .build import Gcc, Unavailable, _run
 from .config import ROOT, TestSpec, Tools
 from .runtime import CRT0, LDSCRIPTS, PRINTF
 
@@ -139,3 +142,85 @@ def build_extra(tools: Tools, name: str, out: Path) -> Path:
                     exit_code=0, timeout=10.0, thresholds={}, toolchains=("gcc",))
     Gcc(tools).build(spec, "-O2", out, disc=True)
     return out / "test.ps-exe"
+
+
+IMAGE = "ps1bench.bin"
+CUE = "ps1bench.cue"
+
+
+def system_cnf() -> str:
+    """The BIOS boots LAUNCH.EXE with its stack under the tests' (LAUNCHER_SP)."""
+    return (f"BOOT=cdrom:\\LAUNCH.EXE;1\r\nTCB=4\r\nEVENT=10\r\n"
+            f"STACK={LAUNCHER_SP:08X}\r\n")
+
+
+def iso_xml(files: list[str], image: Path) -> str:
+    """A mkpsxiso project: one data track, SYSTEM.CNF, LAUNCH.EXE, then files,
+    all from image's directory. No licence data: the console is modchipped."""
+    names = ["SYSTEM.CNF", "LAUNCH.EXE", *files]
+    entries = "\n".join(f"            <file name={quoteattr(n)} source={quoteattr(n)} type=\"data\"/>"
+                        for n in names)
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<iso_project image_name={quoteattr(image.name)} cue_sheet={quoteattr(image.with_suffix(".cue").name)}>
+    <track type="data">
+        <identifiers system="PLAYSTATION" application="PLAYSTATION" volume="PS1BENCH"
+            volume_set="PS1BENCH" publisher="PS1BENCH" data_preparer="MKPSXISO"/>
+        <directory_tree source={quoteattr(str(image.parent.resolve()))}>
+{entries}
+        </directory_tree>
+    </track>
+</iso_project>
+"""
+
+
+def make_image(tools: Tools, out: Path, launcher: Path, files: dict[str, Path]) -> Path:
+    """Copy the programs into out under their disc names and run mkpsxiso.
+    files maps a disc name to its PS-X EXE. Returns the .cue."""
+    if tools.mkpsxiso is None:
+        raise Unavailable("no [mkpsxiso] exe in tools.toml")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "SYSTEM.CNF").write_bytes(system_cnf().encode("ascii"))
+    shutil.copyfile(launcher, out / "LAUNCH.EXE")
+    for name, exe in files.items():
+        shutil.copyfile(exe, out / name)
+    image = out / IMAGE
+    xml = out / "ps1bench.xml"
+    xml.write_text(iso_xml(list(files), image), encoding="utf-8", newline="\n")
+    log = []
+    # mkpsxiso writes the image to its working directory unless told where.
+    _run([str(tools.mkpsxiso), "-y", "-q", "-o", str(image), "-c", str(out / CUE), str(xml)], log)
+    (out / "mkpsxiso.log").write_text("\n".join(log), encoding="utf-8")
+    return out / CUE
+
+
+@dataclass
+class Summary:
+    """What the launcher printed on the TTY. results maps "<test> <variant>"
+    (or "canary") to "PASS" or the reason it failed; total is None if the
+    launcher never got to the end."""
+    passed: int | None
+    total: int | None
+    results: dict[str, str]
+    running: list[str]
+    probe: list[str]
+
+
+_TOTAL = re.compile(r"^(\d+)/(\d+) PASS$")
+_RESULT = re.compile(r"^(\S+ \S+ -?\S+) (PASS|FAIL.*)$")
+
+
+def parse_summary(stdout: str) -> Summary:
+    s = Summary(None, None, {}, [], [])
+    for line in stdout.splitlines():
+        line = line.rstrip("\r")
+        if line.startswith("running "):
+            s.running.append(line[len("running "):])
+        elif line.startswith("probe: "):
+            s.probe.append(line[len("probe: "):])
+        elif line in ("canary PASS", "canary FAIL"):
+            s.results["canary"] = line.split()[1]
+        elif m := _TOTAL.match(line):
+            s.passed, s.total = int(m[1]), int(m[2])
+        elif m := _RESULT.match(line):
+            s.results[m[1]] = m[2]
+    return s

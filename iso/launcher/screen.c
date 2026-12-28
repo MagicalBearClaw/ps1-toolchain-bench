@@ -52,9 +52,11 @@ static void draw_row(int page, int row) {
             for (int x = 0; x < 8; x++) pixels[y][col * 8 + x] = (bits >> x) & 1 ? r->color : 0;
         }
     gp0(0x01000000);
+    /* GPUSTAT bit 26 drops once a command word is in: its parameters go
+     * straight after it. */
     gp0(0xa0000000);
-    gp0((uint32_t)(row * 8) << 16);
-    gp0((8u << 16) | 320);
+    GPU_DATA = (uint32_t)(row * 8) << 16;
+    GPU_DATA = (8u << 16) | 320;
     gp1(0x04000002);
     DPCR |= 0x800;
     DMA2_MADR = (uint32_t)pixels;
@@ -64,7 +66,7 @@ static void draw_row(int page, int row) {
     }
 }
 
-static int set_row(int page, int row, uint16_t color, const char *text, int indent) {
+static void set_row(int page, int row, uint16_t color, const char *text, int indent) {
     struct row *r = &pages[page][row];
     int i = 0;
     for (; i < indent; i++) r->text[i] = ' ';
@@ -72,7 +74,6 @@ static int set_row(int page, int row, uint16_t color, const char *text, int inde
     for (; i < SCREEN_COLS; i++) r->text[i] = ' ';
     r->color = color;
     if (shown == page) draw_row(page, row);
-    return 0;
 }
 
 /* The last row of page 0 is the status line. */
@@ -100,7 +101,7 @@ void screen_status(const char *text) { set_row(0, SCREEN_ROWS - 1, YELLOW, text,
 void screen_show(int page) {
     shown = page;
     gp0(0x02000000);
-    gp0(0);
-    gp0((240u << 16) | 320);
+    GPU_DATA = 0;
+    GPU_DATA = (240u << 16) | 320;
     for (int row = 0; row < SCREEN_ROWS; row++) draw_row(page, row);
 }

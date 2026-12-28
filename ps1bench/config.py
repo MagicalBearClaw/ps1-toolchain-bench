@@ -33,6 +33,8 @@ class Tools:
     # pcsx-redux's psyq-obj-parser, for tests with psyq libraries.
     psyq_sdk: Path | None = None
     psyq_parser: Path | None = None
+    # mkpsxiso, for bench iso (the hardware disc).
+    mkpsxiso: Path | None = None
 
     @property
     def zig_lib(self) -> Path:
@@ -94,6 +96,7 @@ def load_tools(path: Path) -> Tools:
         clang = t.get("clang", {})
         zig = t.get("zig", {})
         psyq = t.get("psyq", {})
+        mkpsxiso = t.get("mkpsxiso", {})
         return Tools(
             gcc_prefix=t["gcc"]["prefix"],
             pcsx_exe=Path(t["pcsx-redux"]["exe"]),
@@ -102,6 +105,7 @@ def load_tools(path: Path) -> Tools:
             zig_exe=Path(zig["exe"]) if zig.get("exe") else None,
             psyq_sdk=Path(psyq["sdk"]) if psyq.get("sdk") else None,
             psyq_parser=Path(psyq["parser"]) if psyq.get("parser") else None,
+            mkpsxiso=Path(mkpsxiso["exe"]) if mkpsxiso.get("exe") else None,
         )
     except KeyError as e:
         raise ConfigError(f"{path}: missing key {e}") from None
