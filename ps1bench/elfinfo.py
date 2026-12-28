@@ -96,3 +96,20 @@ def section_sizes(path: Path) -> dict[str, int]:
         else:
             sizes["data"] += sec.size
     return sizes
+
+
+PT_LOAD = 1
+
+
+def memory_end(path: Path) -> int:
+    """The address after the highest byte a little-endian ELF32 file loads
+    (its PT_LOAD segments, .bss included)."""
+    raw = Path(path).read_bytes()
+    phoff, = struct.unpack_from("<I", raw, 28)
+    phentsize, phnum = struct.unpack_from("<HH", raw, 42)
+    end = 0
+    for i in range(phnum):
+        p_type, _, p_vaddr, _, _, p_memsz = struct.unpack_from("<6I", raw, phoff + i * phentsize)
+        if p_type == PT_LOAD:
+            end = max(end, p_vaddr + p_memsz)
+    return end
