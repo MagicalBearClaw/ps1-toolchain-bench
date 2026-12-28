@@ -27,3 +27,8 @@ exe = "G:/git/zig-ps1/build/stage3/bin/zig.exe"
 # pcsx-redux's converter. Tests with psyq libraries are skipped without both.
 sdk = "G:/git/ps1-tools/psyq/4.6-sdk/psyq"
 parser = "G:/git/ps1-tools/bin/psyq-obj-parser.exe"
+
+[mkpsxiso]
+# mkpsxiso 2.30, for bench iso (the hardware disc). docs/tools.md says
+# where it came from. bench iso needs it; nothing else does.
+exe = "G:/git/ps1-tools/mkpsxiso-2.30/mkpsxiso-2.30-win64/mkpsxiso.exe"

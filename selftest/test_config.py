@@ -173,6 +173,16 @@ class PsyqToolsTest(unittest.TestCase):
         self.assertEqual(tools.psyq_parser, Path("G:/p.exe"))
 
 
+class MkpsxisoToolsTest(PsyqToolsTest):
+    def test_optional(self):
+        self.assertIsNone(self.load("").mkpsxiso)
+
+    def test_reads_exe(self):
+        self.assertEqual(self.load('[mkpsxiso]\nexe = "G:/m.exe"\n').mkpsxiso, Path("G:/m.exe"))
+
+    test_reads_sdk_and_parser = None
+
+
 class BuiltinsTest(unittest.TestCase):
     def tools(self, clang_bin):
         return Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=clang_bin)

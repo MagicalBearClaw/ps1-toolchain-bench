@@ -161,6 +161,9 @@ static void bios_version(char *out, int cap) {
 
 int main(void) {
     for (int i = 0; i < 4; i++) bios_vector[i] = VECTOR[i];
+    /* The BIOS starts the boot program in a critical section; reading the
+     * CD needs interrupts. */
+    leaveCriticalSection();
     screen_init();
     char version[64];
     bios_version(version, sizeof version);

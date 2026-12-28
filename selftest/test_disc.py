@@ -3,8 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ps1bench.disc import (LAUNCHER_BASE, DiscError, Entry, check_fits, manifest_c,
-                           unknown_conversions)
+from ps1bench.disc import (LAUNCHER_BASE, DiscError, Entry, check_fits, iso_xml, manifest_c,
+                           parse_summary, system_cnf, unknown_conversions)
+from ps1bench.emulator import run_iso
 from ps1bench.elfinfo import memory_end
 from ps1bench.config import ROOT, Tools
 from unittest import mock
@@ -102,6 +103,71 @@ class BuildLauncherTest(unittest.TestCase):
                          "pad.c"} <= compiled)
         objs = [a for a in link if a.endswith(".o")]
         self.assertTrue(objs[0].endswith("run.o"), "run.s holds the return vector: first")
+
+
+class ImageTest(unittest.TestCase):
+    def test_system_cnf(self):
+        self.assertEqual(system_cnf(),
+                         "BOOT=cdrom:\\LAUNCH.EXE;1\r\nTCB=4\r\nEVENT=10\r\nSTACK=801EFF00\r\n")
+
+    def test_iso_xml_order(self):
+        xml = iso_xml(["T000.EXE", "T001.EXE", "PROBE.EXE"], Path("out/ps1bench.bin"))
+        names = [line.split('name="')[1].split('"')[0] for line in xml.splitlines()
+                 if "<file " in line]
+        self.assertEqual(names, ["SYSTEM.CNF", "LAUNCH.EXE", "T000.EXE", "T001.EXE", "PROBE.EXE"])
+        self.assertIn('image_name="ps1bench.bin"', xml)
+        self.assertIn('cue_sheet="ps1bench.cue"', xml)
+        self.assertNotIn("<license", xml)
+
+
+TTY = """\
+[ 12.3] some emulator log line
+ps1bench disc Dec 27 2026 BIOS 19951204
+running hazard/hilo gcc -O2
+hazard/hilo gcc -O2 PASS
+running hazard/hilo clang -O2
+hazard/hilo clang -O2 FAIL line 3
+  got:  mflo 00000003
+  want: mflo 00000004
+running iso/canary gcc -O2
+canary PASS
+running iso/probe gcc -O2
+probe: H4 mflo;mult  00000023 [corrupt]
+1/2 PASS
+"""
+
+
+class SummaryTest(unittest.TestCase):
+    def test_parse_summary(self):
+        s = parse_summary(TTY)
+        self.assertEqual((s.passed, s.total), (1, 2))
+        self.assertEqual(s.results, {"hazard/hilo gcc -O2": "PASS",
+                                     "hazard/hilo clang -O2": "FAIL line 3",
+                                     "canary": "PASS"})
+        self.assertEqual(s.running, ["hazard/hilo gcc -O2", "hazard/hilo clang -O2",
+                                     "iso/canary gcc -O2", "iso/probe gcc -O2"])
+        self.assertEqual(s.probe, ["H4 mflo;mult  00000023 [corrupt]"])
+
+    def test_no_total_when_it_never_finished(self):
+        s = parse_summary("running hazard/hilo gcc -O2\n")
+        self.assertIsNone(s.total)
+
+
+class RunIsoTest(unittest.TestCase):
+    def test_run_iso_cmd(self):
+        calls = []
+
+        def fake(cmd, **kw):
+            calls.append(cmd)
+            return mock.Mock(returncode=0, stdout=b"1/1 PASS\n", stderr=b"")
+
+        with mock.patch("ps1bench.emulator.subprocess.run", fake):
+            r = run_iso(Path("pcsx.exe"), Path("bios.bin"), Path("d/ps1bench.cue"), 60)
+        cmd = calls[0]
+        self.assertEqual(cmd[cmd.index("-iso") + 1], str(Path("d/ps1bench.cue")))
+        self.assertNotIn("-loadexe", cmd)
+        self.assertIn("-testmode", cmd)
+        self.assertEqual((r.exit_code, r.stdout), (0, "1/1 PASS\n"))
 
 
 if __name__ == "__main__":
