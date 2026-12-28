@@ -6,6 +6,8 @@ from pathlib import Path
 from ps1bench.disc import (LAUNCHER_BASE, DiscError, Entry, check_fits, manifest_c,
                            unknown_conversions)
 from ps1bench.elfinfo import memory_end
+from ps1bench.config import ROOT, Tools
+from unittest import mock
 
 
 def elf_with_segments(segments: list[tuple[int, int, int]]) -> bytes:
@@ -76,6 +78,30 @@ class FitsTest(unittest.TestCase):
             elf.write_bytes(elf_with_segments([(1, 0x80010000, 0x100), (1, 0x80020000, 0x20),
                                                (0x70000000, 0x90000000, 0x10)]))
             self.assertEqual(memory_end(elf), 0x80020020)
+
+
+class BuildLauncherTest(unittest.TestCase):
+    """The launcher is built with GCC, the reference toolchain, and linked in
+    its own region above the tests."""
+
+    def test_build_launcher_cmds(self):
+        from ps1bench.disc import build_launcher
+        tools = Tools(gcc_prefix="mipsel-none-elf-", pcsx_exe=Path(), bios=Path(), clang_bin=None)
+        cmds = []
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as d, \
+                mock.patch("ps1bench.disc._run", lambda cmd, log, env=None: cmds.append(cmd)):
+            exe = build_launcher(tools, "/* manifest */", Path(d))
+            self.assertEqual((Path(d) / "manifest.c").read_text(), "/* manifest */")
+            self.assertEqual(exe.name, "launcher.ps-exe")
+        link = next(c for c in cmds if any(a.endswith("launcher.elf") for a in c) and "-c" not in c)
+        self.assertEqual(Path(link[0]).name, "mipsel-none-elf-gcc")
+        self.assertIn("-Wl,--defsym,TLOAD_ADDR=0x801c0000", link)
+        self.assertIn("-Wl,--defsym,_sp=0x801eff00", link)
+        compiled = {Path(c[-1]).name for c in cmds if "-c" in c}
+        self.assertTrue({"manifest.c", "main.c", "run.s", "hooks.c", "printf.c", "screen.c",
+                         "pad.c"} <= compiled)
+        objs = [a for a in link if a.endswith(".o")]
+        self.assertTrue(objs[0].endswith("run.o"), "run.s holds the return vector: first")
 
 
 if __name__ == "__main__":

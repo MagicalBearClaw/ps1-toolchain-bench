@@ -9,8 +9,19 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .build import Gcc, _run
+from .config import ROOT, TestSpec, Tools
+from .runtime import CRT0, LDSCRIPTS, PRINTF
+
 # The launcher's region: its first word is the return vector (include/disc.h).
 LAUNCHER_BASE = 0x801C0000
+
+# The launcher's stack, under the tests' (ps-exe.ld's 0x801FFF00).
+LAUNCHER_SP = 0x801EFF00
+ISO = ROOT / "iso"
+LAUNCHER = ISO / "launcher"
+FONT = ROOT / "third_party" / "font8x8"
+PROBE_EXTRA = [ROOT / "hazard" / "common" / "exc.c", ROOT / "hazard" / "common" / "handler.s"]
 
 KINDS = {"test": "DISC_TEST", "canary": "DISC_CANARY", "probe": "DISC_PROBE"}
 
@@ -91,3 +102,40 @@ def check_fits(end: int, test: str, variant: str) -> None:
     if end > LAUNCHER_BASE:
         raise DiscError(f"{test} {variant} ends at 0x{end:08x}, inside the launcher at "
                         f"0x{LAUNCHER_BASE:08x}")
+
+
+def build_launcher(tools: Tools, manifest_src: str, out: Path) -> Path:
+    """Build iso/launcher with this manifest, with GCC at -O2, linked at
+    LAUNCHER_BASE. Returns the PS-X EXE."""
+    gcc = Gcc(tools)
+    out.mkdir(parents=True, exist_ok=True)
+    manifest = out / "manifest.c"
+    manifest.write_text(manifest_src, encoding="utf-8", newline="\n")
+    # run.s first: its .start section, the return vector, must be the image's first word.
+    sources = [LAUNCHER / "run.s", CRT0, PRINTF, *sorted(LAUNCHER.glob("*.c")), manifest]
+    log, objs = [], []
+    for i, src in enumerate(sources):
+        obj = out / f"{i:02d}-{src.stem}.o"
+        _run(gcc.compile_cmd(src, obj, "-O2", (LAUNCHER, FONT, out)), log)
+        objs.append(str(obj))
+    elf, exe = out / "launcher.elf", out / "launcher.ps-exe"
+    link = gcc.link_cmd(objs, elf, LDSCRIPTS, "-O2")
+    link[1:1] = [f"-Wl,--defsym,TLOAD_ADDR=0x{LAUNCHER_BASE:08x}",
+                 f"-Wl,--defsym,_sp=0x{LAUNCHER_SP:08x}"]
+    _run(link, log)
+    _run(gcc.exe_cmd(elf, exe), log)
+    (out / "build.log").write_text("\n".join(log), encoding="utf-8")
+    return exe
+
+
+def build_extra(tools: Tools, name: str, out: Path) -> Path:
+    """Build iso/canary or iso/probe as a disc test, with GCC at -O2.
+    Returns the PS-X EXE."""
+    src_dir = ISO / name
+    sources = sorted(p for p in src_dir.iterdir() if p.suffix in (".c", ".s"))
+    if name == "probe":
+        sources += PROBE_EXTRA
+    spec = TestSpec(name=f"iso/{name}", dir=src_dir, sources=sources, runtime="nugget",
+                    exit_code=0, timeout=10.0, thresholds={}, toolchains=("gcc",))
+    Gcc(tools).build(spec, "-O2", out, disc=True)
+    return out / "test.ps-exe"
