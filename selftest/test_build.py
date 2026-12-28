@@ -4,7 +4,8 @@ from pathlib import Path
 
 from ps1bench.build import (EXE_HEADER_SIZE, Clang, Gcc, GccRt, GccZig, Unavailable, c_opt,
                             check_bin, psyq_dir, psyq_link_args, zig_cmd)
-from ps1bench.config import Tools
+from ps1bench.config import TestSpec, Tools
+from unittest import mock
 
 
 class CheckBinTest(unittest.TestCase):
@@ -122,6 +123,46 @@ class PsyqTest(unittest.TestCase):
                       psyq_sdk=Path("sdk"))
         with self.assertRaisesRegex(Unavailable, "parser"):
             psyq_dir(tools)
+
+
+class DiscBuildTest(unittest.TestCase):
+    """Disc builds (MIC-40) differ only by BENCH_DISC, which makes bench_exit
+    return to the disc's launcher; other builds don't get it."""
+    tools = Tools(gcc_prefix="", pcsx_exe=Path(), bios=Path(), clang_bin=Path("bin"),
+                  zig_exe=Path("zig.exe"))
+
+    def compiles(self, tc, disc):
+        spec = TestSpec(name="t", dir=Path("t"), sources=[Path("t/a.c"), Path("t/b.s")],
+                        runtime="none", exit_code=0, timeout=1.0, thresholds={})
+        cmds = []
+        with mock.patch("ps1bench.build._run", lambda cmd, log, env=None: cmds.append(cmd)), \
+                mock.patch.object(type(tc), "check_available", lambda self: None), \
+                tempfile.TemporaryDirectory() as d:
+            tc.build(spec, "-O2", Path(d), disc=disc)
+        return {Path(c[-1]).suffix: c for c in cmds if "-c" in c}
+
+    def test_c_gets_define(self):
+        for tc in (Gcc(self.tools), Clang(self.tools)):
+            with self.subTest(tc.name):
+                self.assertIn("-DBENCH_DISC", self.compiles(tc, True)[".c"])
+                self.assertNotIn("-DBENCH_DISC", self.compiles(tc, False)[".c"])
+
+    def test_asm_gets_defsym(self):
+        for tc in (Gcc(self.tools), Clang(self.tools)):
+            with self.subTest(tc.name):
+                self.assertIn("-Wa,--defsym,BENCH_DISC=1", self.compiles(tc, True)[".s"])
+                self.assertNotIn("-Wa,--defsym,BENCH_DISC=1", self.compiles(tc, False)[".s"])
+
+    def test_zig_options_module(self):
+        from ps1bench.build import INCLUDE
+        for disc, name in ((False, "bench_options.zig"), (True, "bench_options_disc.zig")):
+            with self.subTest(disc=disc):
+                cmd = zig_cmd(self.tools, Path("t.zig"), Path("t.o"), "-O2", disc=disc)
+                self.assertIn(f"-Mbench_options={INCLUDE / name}", cmd)
+                self.assertLess(cmd.index("--dep", cmd.index("-Mroot=t.zig")),
+                                next(i for i, a in enumerate(cmd) if a.startswith("-Mbench=")))
+                self.assertEqual(cmd[cmd.index("--dep", cmd.index("-Mroot=t.zig")) + 1],
+                                 "bench_options")
 
 
 if __name__ == "__main__":

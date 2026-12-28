@@ -2,6 +2,7 @@
 //! PCSX-Redux, without C code. Import it as "bench".
 
 const std = @import("std");
+const options = @import("bench_options");
 
 /// Call BIOS function `function` of the table at `table`: 0xa0, 0xb0 or 0xc0.
 ///
@@ -65,8 +66,16 @@ pub fn print(comptime format: []const u8, args: anytype) void {
     writer.print(format, args) catch unreachable; // drain never fails
 }
 
-/// End the test: PCSX-Redux (-testmode) exits with this code.
+/// The disc launcher's return vector (include/disc.h).
+const disc_return = 0x801C0000;
+
+/// End the test: PCSX-Redux (-testmode) exits with this code. On the hardware
+/// disc (MIC-40) it goes back to the launcher instead.
 pub fn exit(code: u16) noreturn {
+    if (options.disc) {
+        const vector: *volatile *const fn (c_int) callconv(.c) noreturn = @ptrFromInt(disc_return);
+        vector.*(code);
+    }
     @as(*volatile u16, @ptrFromInt(0x1f802082)).* = code;
     while (true) {}
 }

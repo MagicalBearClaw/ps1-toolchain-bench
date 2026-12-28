@@ -93,17 +93,26 @@ def c_opt(opt: str) -> str:
     return "-O2" if opt == "-Osafe" else opt
 
 
-def zig_cmd(tools: Tools, src: Path, obj: Path, opt: str) -> list[str]:
-    """Compile a .zig file with the Zig fork. It can import include/bench.zig as "bench"."""
+DISC_C_DEFINE = "-DBENCH_DISC"
+DISC_ASM_DEFINE = "-Wa,--defsym,BENCH_DISC=1"
+
+
+def zig_cmd(tools: Tools, src: Path, obj: Path, opt: str, disc: bool = False) -> list[str]:
+    """Compile a .zig file with the Zig fork. It can import include/bench.zig as "bench".
+
+    bench.zig imports "bench_options"; a disc build (MIC-40) gets the options
+    that make bench.exit return to the disc's launcher."""
     if tools.zig_exe is None:
         raise Unavailable("no [zig] exe in tools.toml")
     if opt not in ZIG_MODES:
         raise Unavailable(f"Zig has no equivalent of {opt}")
     # These options are per module and have to come before its -M.
     flags = [*ZIG_TARGET, "-O", ZIG_MODES[opt], *ZIG_FLAGS]
+    options = "bench_options_disc.zig" if disc else "bench_options.zig"
     return [str(tools.zig_exe), "build-obj", f"-femit-bin={obj}",
             *flags, "--dep", "bench", f"-Mroot={src}",
-            *flags, f"-Mbench={INCLUDE / 'bench.zig'}"]
+            *flags, "--dep", "bench_options", f"-Mbench={INCLUDE / 'bench.zig'}",
+            *flags, f"-Mbench_options={INCLUDE / options}"]
 
 
 def build_zig_runtime(tools: Tools, opt: str, out: Path, log: list[str]) -> Path:
@@ -166,9 +175,9 @@ class Toolchain:
         """Build the runtime library, for a toolchain that has no ready one."""
 
     def compile_cmd(self, src: Path, obj: Path, opt: str, include: tuple[Path, ...] = (),
-                    cflags: tuple[str, ...] = ()) -> list[str]:
+                    cflags: tuple[str, ...] = (), defines: tuple[str, ...] = ()) -> list[str]:
         """The test's own options: include directories for C and assembly,
-        cflags for C only."""
+        cflags for C only. defines go to C or assembly as they are."""
         raise NotImplementedError
 
     def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str,
@@ -183,7 +192,9 @@ class Toolchain:
     def objcopy(self) -> list[str]:
         raise NotImplementedError
 
-    def build(self, spec: TestSpec, opt: str, out: Path) -> Build:
+    def build(self, spec: TestSpec, opt: str, out: Path, disc: bool = False) -> Build:
+        """disc: build for the hardware disc (MIC-40). Every source, the
+        runtime's too, gets BENCH_DISC, which only changes bench_exit."""
         self.check_available()
         cross = self.cross_compiler() if spec.cross else None
         if cross:
@@ -206,13 +217,16 @@ class Toolchain:
         for i, src in enumerate(sources):
             obj = out / f"{i:02d}-{src.stem}.o"
             if src.suffix == ".zig":
-                _run(zig_cmd(self.tools, src, obj, opt), log, zig_env())
+                _run(zig_cmd(self.tools, src, obj, opt, disc), log, zig_env())
                 zig_objects.append(obj)
             else:
                 own = src in spec.sources
                 cc = cross if src in spec.cross else self
+                defines = ()
+                if disc:
+                    defines = (DISC_ASM_DEFINE,) if src.suffix == ".s" else (DISC_C_DEFINE,)
                 _run(cc.compile_cmd(src, obj, c_opt(opt), include if own else (),
-                                    spec.cflags if own else ()), log)
+                                    spec.cflags if own else (), defines), log)
                 if cc.name == "clang" and self.name != "clang":
                     clang_objects.append(obj)
             if src.suffix == ".c" and src in spec.sources:
@@ -262,16 +276,16 @@ class Gcc(Toolchain):
         return [self.prefix + "objcopy"]
 
     def compile_cmd(self, src: Path, obj: Path, opt: str, include: tuple[Path, ...] = (),
-                    cflags: tuple[str, ...] = ()) -> list[str]:
+                    cflags: tuple[str, ...] = (), defines: tuple[str, ...] = ()) -> list[str]:
         own_inc = [f"-I{d}" for d in include]
         cc = self.prefix + "gcc"
         if src.suffix == ".s":
             # -msoft-float marks the object soft-float like the C code, so
             # the linker does not warn about mixing float ABIs.
             return [cc, *ARCHFLAGS, "-msoft-float", f"-I{RUNTIME}", f"-I{NUGGET}", *own_inc, "-g",
-                    "-c", "-o", str(obj), str(src)]
+                    *defines, "-c", "-o", str(obj), str(src)]
         return [cc, *ARCHFLAGS, *GCC_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *own_inc, *cflags,
-                "-c", "-o", str(obj), str(src)]
+                *defines, "-c", "-o", str(obj), str(src)]
 
     def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str,
                  libs: list[str] = ()) -> list[str]:
@@ -340,14 +354,14 @@ class Clang(Toolchain):
         return [self._tool("llvm-objcopy")]
 
     def compile_cmd(self, src: Path, obj: Path, opt: str, include: tuple[Path, ...] = (),
-                    cflags: tuple[str, ...] = ()) -> list[str]:
+                    cflags: tuple[str, ...] = (), defines: tuple[str, ...] = ()) -> list[str]:
         own_inc = [f"-I{d}" for d in include]
         cc = [self._tool("clang"), *CLANG_TARGET]
         if src.suffix == ".s":
-            return [*cc, f"-I{RUNTIME}", f"-I{NUGGET}", *own_inc, "-g", "-c", "-o", str(obj),
-                    str(src)]
+            return [*cc, f"-I{RUNTIME}", f"-I{NUGGET}", *own_inc, "-g", *defines, "-c", "-o",
+                    str(obj), str(src)]
         return [*cc, *CLANG_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *own_inc, *cflags,
-                "-c", "-o", str(obj), str(src)]
+                *defines, "-c", "-o", str(obj), str(src)]
 
     def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str,
                  libs: list[str] = ()) -> list[str]:
