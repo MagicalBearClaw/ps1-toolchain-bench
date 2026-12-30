@@ -56,7 +56,8 @@ as psyqo's `Safe` accessors do.
 ## Manual-only
 
 These can't be checked deterministically, or PCSX-Redux doesn't model them.
-They need the hardware run (MIC-40):
+They need the hardware run (MIC-40). The disc's probe page (`iso/probe`)
+gives readings for H4, H7 and H14; `docs/hardware-runs.md` records them.
 
 * H10, an interrupt between a load and the next instruction. The load
   completes during the handler, so the next instruction sees the new value.

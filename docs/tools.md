@@ -21,6 +21,7 @@ The shims are `.cmd` wrappers so that tool DLLs (ffmpeg, a plain `gdb.exe`) stay
 | mkpsxiso / dumpsxiso | 2.30 | GitHub `Lameguy64/mkpsxiso` release `v2.30`, `mkpsxiso-2.30-win64.zip` | `7D3963CD322DF365766CEE1DBC3E405EA103BBE4E11C0DB86C9688B32F5A1017` |
 | psyq-obj-parser | pcsx-redux `34d3f593c25d` | built from source (see below) | — |
 | gh | 2.104.0 | `winget install GitHub.cli` | — |
+| font8x8 | commit `8e279d2d864e` | GitHub `dhepper/font8x8`, `font8x8_basic.h`, in `third_party/font8x8` (public domain) | — |
 | Psy-Q SDK | 4.6 | `https://psx.arthus.net/sdk/Psy-Q/PSYQ_SDK.zip` | `3897AE48480CFC7808D14ADD8D7171C09FE05800C36480E4005030FF77DAD5C6` |
 | Psy-Q libraries, converted | 4.7 | `http://psx.arthus.net/sdk/Psy-Q/psyq-4.7-converted-full.7z` | `D7ECB1C378AB91E27A9B2B9B207123B661D5E33E99EC7BB09E8C8924FEDE3664` |
 
