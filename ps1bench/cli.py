@@ -133,7 +133,7 @@ def _select(names: list[str]) -> list[Path]:
     return chosen
 
 
-def _iso(tools, specs, out: Path, emulate: bool) -> int:
+def _iso(tools, specs, out: Path, emulate: bool, bios: Path | None = None) -> int:
     try:
         cue, entries = disc.make_disc(tools, specs, out)
     except (disc.DiscError, Unavailable) as e:
@@ -149,7 +149,9 @@ def _iso(tools, specs, out: Path, emulate: bool) -> int:
         return 0
     # Each program as long as bench run gives it, and the boot.
     timeout = 60 + sum(s.timeout for s in specs) * 8
-    result = emulator.run_iso(tools.pcsx_exe, tools.bios, cue, timeout)
+    bios = bios or tools.bios
+    print(f"booting it in PCSX-Redux with {bios}")
+    result = emulator.run_iso(tools.pcsx_exe, bios, cue, timeout)
     (out / "emulator.log").write_text(result.raw, encoding="utf-8")
     summary = disc.parse_summary(result.stdout)
     for line in summary.probe:
@@ -278,6 +280,9 @@ def main(argv: list[str] | None = None) -> int:
     iso.add_argument("--out", type=Path, default=ROOT / "build" / "iso")
     iso.add_argument("--no-emulator", action="store_true",
                      help="only build the image")
+    iso.add_argument("--bios", type=Path,
+                     help="BIOS for the emulator check (default: tools.toml's), "
+                          "such as a dump of the console's own")
     iso.add_argument("--tools", type=Path, default=ROOT / "tools.toml")
     args = p.parse_args(argv)
 
@@ -298,7 +303,8 @@ def main(argv: list[str] | None = None) -> int:
             return _zig_build(load_tools(args.tools))
         if args.cmd == "iso":
             specs = [load_test(t) for t in _select(args.tests or list(ISO_TESTS))]
-            return _iso(load_tools(args.tools), specs, args.out, not args.no_emulator)
+            return _iso(load_tools(args.tools), specs, args.out, not args.no_emulator,
+                        args.bios)
 
         tools = load_tools(args.tools)
         specs = [load_test(t) for t in _select(args.tests)]

@@ -47,9 +47,9 @@ static int run(const struct disc_entry *e) {
     static struct exec_header header;
     static struct disc_jmp jmp;
     uint32_t imask = IMASK, dpcr = DPCR;
+    captured_len = 0;
     if (!__nugget_bios_syscall_load(e->path, &header)) return 1;
     syscall_flushCache();
-    captured_len = 0;
     hooks_install(captured, sizeof captured, &captured_len);
     int r = disc_setjmp(&jmp);
     if (r == 0) {
@@ -117,15 +117,21 @@ static void append(const char *s, int n) {
     group[group_len] = 0;
 }
 
+/* "hazard/hilo" -> "hilo": the TV has 38 columns. */
+static const char *short_name(const char *test) {
+    const char *name = test;
+    for (const char *p = test; *p; p++)
+        if (*p == '/') name = p + 1;
+    return name;
+}
+
 static void flush_group(void) {
     if (group_test) screen_add(0, group_failed ? RED : GREEN, group);
     group_test = 0;
 }
 
 static void add_variant(const struct disc_entry *e, int ok) {
-    const char *name = e->test;
-    for (const char *p = name; *p; p++)
-        if (*p == '/') name = p + 1;
+    const char *name = short_name(e->test);
     if (group_test != e->test) {
         flush_group();
         group_test = e->test, group_tc = 0, group_len = 0, group_failed = 0;
@@ -159,6 +165,24 @@ static void bios_version(char *out, int cap) {
     }
 }
 
+/* Why a program failed without a wrong line: "load", "returned" or "exit N". */
+static void why(int r, char *out, int cap) {
+    if (!(r & EXITED))
+        format(out, cap, "%s", r == 1 ? "load" : "returned");
+    else
+        format(out, cap, "exit %d", r & 0xffff);
+}
+
+static void summarize(int passed, int total) {
+    flush_group();
+    format(line, sizeof line, "%d/%d PASS", passed, total);
+    ramsyscall_printf("%s\n", line);
+    /* A test may have changed the GPU's state: start it again. */
+    screen_init();
+    screen_summary(passed == total ? GREEN : RED, line);
+    screen_show(0);
+}
+
 int main(void) {
     for (int i = 0; i < 4; i++) bios_vector[i] = VECTOR[i];
     /* The BIOS starts the boot program in a critical section; reading the
@@ -175,12 +199,21 @@ int main(void) {
     screen_add(1, WHITE, "hardware probes (psx-spx in brackets)");
     screen_show(0);
 
-    int passed = 0, total = 0, canary_ok = 0;
+    int passed = 0, total = 0, canary_ok = 0, summarized = 0;
     for (int i = 0; i < disc_count; i++) {
         const struct disc_entry *e = &disc_entries[i];
-        format(line, sizeof line, "running %s %s", e->test, e->variant);
-        ramsyscall_printf("%s\n", line);
-        screen_status(line);
+        const char *name = short_name(e->test);
+        if (e->kind == DISC_PROBE && !summarized) {
+            /* The totals reach the TV before the program most likely to
+             * misbehave runs. */
+            summarize(passed, total);
+            summarized = 1;
+        }
+        ramsyscall_printf("running %s %s\n", e->test, e->variant);
+        char first[SCREEN_COLS + 1];
+        format(first, sizeof first, "running %d/%d", i + 1, disc_count);
+        format(line, sizeof line, "%s %s", name, e->variant);
+        screen_status(first, line);
         int r = run(e);
         int diff = first_difference(e->expected);
         int code_ok = (r & EXITED) && (r & 0xffff) == (e->exit_code & 0xffff);
@@ -192,6 +225,12 @@ int main(void) {
                 screen_add(1, WHITE, text);
                 while (at < captured_len && captured[at] != '\n') at++;
                 at++;
+            }
+            if (!code_ok) {
+                why(r, line, sizeof line);
+                ramsyscall_printf("probe FAIL %s\n", line);
+                format(first, sizeof first, "probe FAIL %s", line);
+                screen_add(1, RED, first);
             }
             continue;
         }
@@ -210,39 +249,30 @@ int main(void) {
         add_variant(e, ok);
         if (ok) {
             ramsyscall_printf("%s %s PASS\n", e->test, e->variant);
-        } else if (!(r & EXITED)) {
-            const char *why = r == 1 ? "load" : "returned";
-            ramsyscall_printf("%s %s FAIL %s\n", e->test, e->variant, why);
+        } else if (!(r & EXITED) || !diff) {
+            char reason[24];
+            why(r, reason, sizeof reason);
+            ramsyscall_printf("%s %s FAIL %s\n", e->test, e->variant, reason);
             flush_group();
-            format(line, sizeof line, "%s %s %s", e->test, e->variant, why);
+            format(line, sizeof line, "%s %s %s", name, e->variant, reason);
             screen_add(0, RED, line);
-        } else if (diff) {
+        } else {
             char got[SCREEN_COLS], want[SCREEN_COLS];
             nth_line(captured, captured_len, diff, got, sizeof got);
             nth_line(e->expected, length(e->expected), diff, want, sizeof want);
             ramsyscall_printf("%s %s FAIL line %d\n  got:  %s\n  want: %s\n", e->test,
                               e->variant, diff, got, want);
             flush_group();
-            format(line, sizeof line, "%s %s line %d", e->test, e->variant, diff);
+            format(line, sizeof line, "%s %s line %d", name, e->variant, diff);
             screen_add(0, RED, line);
             format(line, sizeof line, " got  %s", got);
             screen_add(0, RED, line);
             format(line, sizeof line, " want %s", want);
             screen_add(0, RED, line);
-        } else {
-            ramsyscall_printf("%s %s FAIL exit %d\n", e->test, e->variant, r & 0xffff);
-            flush_group();
-            format(line, sizeof line, "%s %s exit %d", e->test, e->variant, r & 0xffff);
-            screen_add(0, RED, line);
         }
     }
-    flush_group();
-    format(line, sizeof line, "%d/%d PASS", passed, total);
-    ramsyscall_printf("%s\n", line);
-    screen_init();
-    screen_add(0, passed == total ? GREEN : RED, line);
-    screen_status("X: hardware probes");
-    screen_show(0);
+    if (!summarized) summarize(passed, total);
+    screen_status("done", "X: hardware probes");
     pcsx_exit(passed == total && canary_ok ? 0 : 1);
 
     pad_init();

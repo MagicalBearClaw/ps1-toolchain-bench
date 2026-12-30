@@ -112,6 +112,16 @@ class IsoCommandTest(unittest.TestCase):
         out = "\n".join(str(c.args[0]) for c in printed.call_args_list if c.args)
         self.assertIn("hazard/hilo clang -O2: no result", out)
 
+    def test_iso_bios_override(self):
+        tty = "1/1 PASS\ncanary PASS\n"
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as d, \
+                mock.patch("ps1bench.cli.disc.make_disc", return_value=(Path("x.cue"), [])), \
+                mock.patch("ps1bench.cli.emulator.run_iso",
+                           return_value=RunResult(0, tty, None, None, tty)) as run_iso, \
+                mock.patch("ps1bench.cli.load_tools"), mock.patch("builtins.print"):
+            cli.main(["iso", "hazard/hilo", "--bios", "G:/scph1001.bin", "--out", d])
+        self.assertEqual(run_iso.call_args.args[1], Path("G:/scph1001.bin"))
+
 
 if __name__ == "__main__":
     unittest.main()

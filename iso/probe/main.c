@@ -26,14 +26,15 @@ int main(void) {
     ramsyscall_printf("H14 sh MADR   %08x [00345678]\n", probe_sh_madr(0x12345678));
 
     uint32_t (*const cu2[])(uint32_t, uint32_t) = {probe_cu2_0, probe_cu2_1, probe_cu2_2};
-    uint32_t sr = read_sr();
+    /* SR as hz_install() leaves it, interrupts off: the catcher would count
+     * an interrupt as an exception and never acknowledge it. */
     hz_install();
+    uint32_t sr = read_sr();
     for (int n = 0; n < 3; n++) {
         hz_clear();
         cu2[n](sr & ~SR_CU2, sr | SR_CU2);
         ramsyscall_printf("H7 cu2+%d mfc2 exc=%d [~2 cycles]\n", n, hz_exc.count);
     }
-    hz_remove();
-    __asm__ volatile("mtc0 %0, $12" ::"r"(sr) : "memory");
+    hz_remove(); /* puts back the SR from before hz_install() */
     bench_exit(0);
 }

@@ -43,19 +43,26 @@ void screen_init(void) {
     gp1(0x03000000);
 }
 
+/* Where the text grid sits in the 40x30 grid of the picture. */
+#define FIRST_ROW 2
+#define FIRST_COL 1
+
 static void draw_row(int page, int row) {
     const struct row *r = &pages[page][row];
-    for (int y = 0; y < 8; y++)
+    for (int y = 0; y < 8; y++) {
+        for (int x = 0; x < 320; x++) pixels[y][x] = 0;
         for (int col = 0; col < SCREEN_COLS; col++) {
             unsigned char c = (unsigned char)r->text[col];
             unsigned bits = c < 128 ? (unsigned char)font8x8_basic[c][y] : 0;
-            for (int x = 0; x < 8; x++) pixels[y][col * 8 + x] = (bits >> x) & 1 ? r->color : 0;
+            uint16_t *out = &pixels[y][(FIRST_COL + col) * 8];
+            for (int x = 0; x < 8; x++) out[x] = (bits >> x) & 1 ? r->color : 0;
         }
+    }
     gp0(0x01000000);
     /* GPUSTAT bit 26 drops once a command word is in: its parameters go
      * straight after it. */
     gp0(0xa0000000);
-    GPU_DATA = (uint32_t)(row * 8) << 16;
+    GPU_DATA = (uint32_t)((FIRST_ROW + row) * 8) << 16;
     GPU_DATA = (8u << 16) | 320;
     gp1(0x04000002);
     DPCR |= 0x800;
@@ -76,27 +83,53 @@ static void set_row(int page, int row, uint16_t color, const char *text, int ind
     if (shown == page) draw_row(page, row);
 }
 
-/* The last row of page 0 is the status line. */
-static int rows_for(int page) { return page == 0 ? SCREEN_ROWS - 1 : SCREEN_ROWS; }
+/* Page 0: results, then the summary row and two status rows. */
+#define SUMMARY_ROW (SCREEN_ROWS - 3)
+static int content_rows(int page) { return page == 0 ? SUMMARY_ROW : SCREEN_ROWS; }
 
-int screen_add(int page, uint16_t color, const char *text) {
-    int first = used[page];
+static int dropped[2];
+
+static void more(int page) {
+    char text[SCREEN_COLS + 1] = "+";
+    int n = dropped[page], len = 1;
+    char digits[8];
+    int k = 0;
+    do digits[k++] = '0' + n % 10;
+    while (n /= 10);
+    while (k) text[len++] = digits[--k];
+    const char *tail = " more lines";
+    while (*tail) text[len++] = *tail++;
+    text[len] = 0;
+    set_row(page, content_rows(page) - 1, YELLOW, text, 0);
+}
+
+void screen_add(int page, uint16_t color, const char *text) {
     int indent = 0;
     do {
-        if (used[page] >= rows_for(page)) return first;
         int n = 0;
         while (text[n] && n < SCREEN_COLS - indent) n++;
-        char piece[SCREEN_COLS + 1];
-        for (int i = 0; i < n; i++) piece[i] = text[i];
-        piece[n] = 0;
-        set_row(page, used[page]++, color, piece, indent);
+        if (used[page] < content_rows(page)) {
+            char piece[SCREEN_COLS + 1];
+            for (int i = 0; i < n; i++) piece[i] = text[i];
+            piece[n] = 0;
+            set_row(page, used[page]++, color, piece, indent);
+        } else {
+            /* Full: the last row gives way to a count of the rows that are
+             * missing, itself included. */
+            dropped[page] += dropped[page] ? 1 : 2;
+            more(page);
+        }
         text += n;
         indent = 2;
     } while (*text);
-    return first;
 }
 
-void screen_status(const char *text) { set_row(0, SCREEN_ROWS - 1, YELLOW, text, 0); }
+void screen_summary(uint16_t color, const char *text) { set_row(0, SUMMARY_ROW, color, text, 0); }
+
+void screen_status(const char *first, const char *second) {
+    set_row(0, SCREEN_ROWS - 2, YELLOW, first, 0);
+    set_row(0, SCREEN_ROWS - 1, YELLOW, second, 0);
+}
 
 void screen_show(int page) {
     shown = page;
