@@ -12,8 +12,9 @@ from pathlib import Path
 import shutil
 from xml.sax.saxutils import quoteattr
 
-from .build import Gcc, Unavailable, _run
-from .config import ROOT, TestSpec, Tools
+from .build import Clang, Gcc, GccRt, GccZig, Unavailable, _run
+from .config import ROOT, TOOLCHAINS, TestSpec, Tools
+from .elfinfo import memory_end
 from .runtime import CRT0, LDSCRIPTS, PRINTF
 
 # The launcher's region: its first word is the return vector (include/disc.h).
@@ -145,6 +146,15 @@ def build_extra(tools: Tools, name: str, out: Path) -> Path:
 
 
 IMAGE = "ps1bench.bin"
+# The BIOS reads only the first 2048-byte sector of a directory, which holds
+# about 30 names, so the tests go in subdirectories of this many.
+DIR_FILES = 20
+
+
+def disc_name(n: int) -> str:
+    """The disc path of the nth test program: D0\\T000.EXE, then D1\\T020.EXE..."""
+    return f"D{n // DIR_FILES}\\T{n:03d}.EXE"
+
 CUE = "ps1bench.cue"
 
 
@@ -157,15 +167,27 @@ def system_cnf() -> str:
 def iso_xml(files: list[str], image: Path) -> str:
     """A mkpsxiso project: one data track, SYSTEM.CNF, LAUNCH.EXE, then files,
     all from image's directory. No licence data: the console is modchipped."""
-    names = ["SYSTEM.CNF", "LAUNCH.EXE", *files]
-    entries = "\n".join(f"            <file name={quoteattr(n)} source={quoteattr(n)} type=\"data\"/>"
-                        for n in names)
+    root = image.parent.resolve()
+    lines, dirs = [], {}
+    for path in ["SYSTEM.CNF", "LAUNCH.EXE", *files]:
+        if "\\" in path:
+            d, name = path.split("\\")
+            dirs.setdefault(d, []).append(name)
+        else:
+            lines.append(f"            <file name={quoteattr(path)} "
+                         f'source={quoteattr(str(root / path))} type="data"/>')
+    for d, names in dirs.items():
+        lines.append(f"            <dir name={quoteattr(d)} source={quoteattr(str(root / d))}>")
+        lines += [f"                <file name={quoteattr(n)} "
+                  f'source={quoteattr(str(root / d / n))} type="data"/>' for n in names]
+        lines.append("            </dir>")
+    entries = "\n".join(lines)
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <iso_project image_name={quoteattr(image.name)} cue_sheet={quoteattr(image.with_suffix(".cue").name)}>
     <track type="data">
         <identifiers system="PLAYSTATION" application="PLAYSTATION" volume="PS1BENCH"
             volume_set="PS1BENCH" publisher="PS1BENCH" data_preparer="MKPSXISO"/>
-        <directory_tree source={quoteattr(str(image.parent.resolve()))}>
+        <directory_tree source={quoteattr(str(root))}>
 {entries}
         </directory_tree>
     </track>
@@ -182,7 +204,9 @@ def make_image(tools: Tools, out: Path, launcher: Path, files: dict[str, Path]) 
     (out / "SYSTEM.CNF").write_bytes(system_cnf().encode("ascii"))
     shutil.copyfile(launcher, out / "LAUNCH.EXE")
     for name, exe in files.items():
-        shutil.copyfile(exe, out / name)
+        dest = out.joinpath(*name.split("\\"))
+        dest.parent.mkdir(exist_ok=True)
+        shutil.copyfile(exe, dest)
     image = out / IMAGE
     xml = out / "ps1bench.xml"
     xml.write_text(iso_xml(list(files), image), encoding="utf-8", newline="\n")
@@ -224,3 +248,65 @@ def parse_summary(stdout: str) -> Summary:
         elif m := _RESULT.match(line):
             s.results[m[1]] = m[2]
     return s
+
+
+def check_summary(entries: list[Entry], summary: Summary, exit_code: int | None) -> list[str]:
+    """What is wrong with the emulator's run of the disc: [] if every test
+    and the canary passed, in the disc's order."""
+    problems = []
+    names = [f"{e.test} {e.variant}" for e in entries]
+    if summary.running != names[:len(summary.running)]:
+        problems.append("the launcher ran the programs out of order")
+    if summary.total is None:
+        last = summary.running[-1] if summary.running else "start-up"
+        problems.append(f"the launcher stopped during {last}")
+    for e, name in zip(entries, names):
+        if e.kind == "test":
+            result = summary.results.get(name)
+            if result != "PASS":
+                problems.append(f"{name}: {result or 'no result'}")
+        elif e.kind == "canary" and summary.results.get("canary") != "PASS":
+            problems.append(f"canary: {summary.results.get('canary', 'no result')} "
+                            "(the launcher did not see a wrong output)")
+    if exit_code != 0:
+        problems.append(f"the emulator exited with {exit_code}")
+    return problems
+
+
+def _toolchains(tools: Tools) -> dict:
+    return {"gcc": Gcc(tools), "gcc-rt": GccRt(tools), "gcc-zig": GccZig(tools),
+            "clang": Clang(tools)}
+
+
+def make_disc(tools: Tools, specs: list[TestSpec], out: Path) -> tuple[Path, list[Entry]]:
+    """Build every variant of the tests for the disc, then the canary, the
+    probe and the launcher, and the image. Returns the .cue and the entries
+    in disc order. A toolchain that tools.toml can't provide is skipped."""
+    sources = [src for spec in specs for src in spec.sources if src.suffix == ".c"]
+    sources += sorted((ISO / "probe").glob("*.c")) + sorted((ISO / "canary").glob("*.c"))
+    unknown = unknown_conversions(sources)
+    if unknown:
+        raise DiscError("printf conversions the launcher lacks:\n  " + "\n  ".join(unknown))
+    toolchains = _toolchains(tools)
+    entries, files = [], {}
+    for spec in specs:
+        for tc_name in (t for t in TOOLCHAINS if t in spec.toolchains):
+            for opt in spec.opts:
+                variant = f"{tc_name} {opt}"
+                build_dir = out / "build" / spec.name / tc_name / opt.lstrip("-")
+                try:
+                    built = toolchains[tc_name].build(spec, opt, build_dir, disc=True)
+                except Unavailable as e:
+                    print(f"skipped {spec.name} {variant}: {e}")
+                    continue
+                check_fits(memory_end(built.elf), spec.name, variant)
+                exe = disc_name(len(files))
+                files[exe] = build_dir / "test.ps-exe"
+                entries.append(Entry(spec.name, variant, exe, spec.expected_stdout or "",
+                                     spec.exit_code))
+    for name, kind, expected in (("canary", "canary", "canary?\n"), ("probe", "probe", "")):
+        exe = f"{name.upper()}.EXE"
+        files[exe] = build_extra(tools, name, out / "build" / "iso" / name)
+        entries.append(Entry(f"iso/{name}", "gcc -O2", exe, expected, 0, kind))
+    launcher = build_launcher(tools, manifest_c(entries), out / "build" / "launcher")
+    return make_image(tools, out / "image", launcher, files), entries

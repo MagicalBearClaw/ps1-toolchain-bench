@@ -1,4 +1,4 @@
-"""Command line: bench run / report / list / runtime / zig-build / hazards."""
+"""Command line: bench run / report / list / runtime / zig-build / hazards / iso."""
 
 import argparse
 import datetime
@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import abigen, codestats, emulator, hazards, report, zigbuild
+from . import abigen, codestats, disc, emulator, hazards, report, zigbuild
 from .build import (ZIG_MODES, Build, BuildError, Clang, Gcc, GccRt, GccZig, Unavailable,
                     build_zig_runtime, check_bin)
 from .compare import FormatRun, Variant, check_formats, check_variant, compare_pair
@@ -22,6 +22,8 @@ NOT_USED = "not used by this test"
 # gcc variant, gas pads GCC's code and only the Zig objects are ours.
 SCANNED_WHOLE = ("clang", "gcc-rt", "gcc-zig")
 BASELINE = ROOT / "baseline"
+# What the hardware disc runs when bench iso is given no tests (MIC-40).
+ISO_TESTS = ("zig/hello", "hazard")
 
 
 def _run_formats(built: Build, spec, tools, out: Path) -> list[FormatRun]:
@@ -131,6 +133,39 @@ def _select(names: list[str]) -> list[Path]:
     return chosen
 
 
+def _iso(tools, specs, out: Path, emulate: bool) -> int:
+    try:
+        cue, entries = disc.make_disc(tools, specs, out)
+    except (disc.DiscError, Unavailable) as e:
+        print(f"bench iso: {e}", file=sys.stderr)
+        return 2
+    except BuildError as e:
+        print(f"bench iso: build failed: {e}\n{e.log}", file=sys.stderr)
+        return 1
+    out.mkdir(parents=True, exist_ok=True)
+    tests = sum(e.kind == "test" for e in entries)
+    print(f"{cue}: {tests} test programs, the canary and the probe")
+    if not emulate:
+        return 0
+    # Each program as long as bench run gives it, and the boot.
+    timeout = 60 + sum(s.timeout for s in specs) * 8
+    result = emulator.run_iso(tools.pcsx_exe, tools.bios, cue, timeout)
+    (out / "emulator.log").write_text(result.raw, encoding="utf-8")
+    summary = disc.parse_summary(result.stdout)
+    for line in summary.probe:
+        print(f"probe: {line}")
+    problems = disc.check_summary(entries, summary, result.exit_code)
+    if result.error:
+        problems.insert(0, result.error)
+    for prob in problems:
+        print(f"FAIL  {prob}")
+    if problems:
+        print(f"PCSX-Redux log: {out / 'emulator.log'}")
+        return 1
+    print(f"PASS  {summary.passed}/{summary.total} in PCSX-Redux, canary PASS")
+    return 0
+
+
 def _runtime(tools) -> int:
     if tools.clang_bin is None:
         raise ConfigError("bench runtime needs [clang] bin in tools.toml")
@@ -237,6 +272,13 @@ def main(argv: list[str] | None = None) -> int:
                     help="objects, archives or ELFs (default: both runtime libraries)")
     hz.add_argument("--tools", type=Path, default=ROOT / "tools.toml")
     sub.add_parser("abi-gen", help="regenerate abi/o32-calls from ps1bench/abigen.py")
+    iso = sub.add_parser("iso", help="build the hardware test disc and boot it in PCSX-Redux")
+    iso.add_argument("tests", nargs="*",
+                     help=f"test or tier names (default: {' and '.join(ISO_TESTS)})")
+    iso.add_argument("--out", type=Path, default=ROOT / "build" / "iso")
+    iso.add_argument("--no-emulator", action="store_true",
+                     help="only build the image")
+    iso.add_argument("--tools", type=Path, default=ROOT / "tools.toml")
     args = p.parse_args(argv)
 
     try:
@@ -254,6 +296,9 @@ def main(argv: list[str] | None = None) -> int:
             return abigen.main()
         if args.cmd == "zig-build":
             return _zig_build(load_tools(args.tools))
+        if args.cmd == "iso":
+            specs = [load_test(t) for t in _select(args.tests or list(ISO_TESTS))]
+            return _iso(load_tools(args.tools), specs, args.out, not args.no_emulator)
 
         tools = load_tools(args.tools)
         specs = [load_test(t) for t in _select(args.tests)]

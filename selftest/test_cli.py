@@ -88,5 +88,30 @@ class RunTestHazardTest(unittest.TestCase):
         self.assertIn(f"gcc: hazard: {HAZARD}", res.opts[0].problems)
 
 
+class IsoCommandTest(unittest.TestCase):
+    def test_iso_default_selection(self):
+        names = [t.relative_to(cli.ROOT).as_posix() for t in cli._select(list(cli.ISO_TESTS))]
+        self.assertEqual(names[0], "zig/hello")
+        hazard = sorted(p.parent.relative_to(cli.ROOT).as_posix()
+                        for p in (cli.ROOT / "hazard").glob("*/test.toml"))
+        self.assertEqual(sorted(n for n in names if n.startswith("hazard/")), hazard)
+        self.assertEqual(len(names), len(hazard) + 1)
+
+    def test_iso_reports_missing_pass(self):
+        from ps1bench.disc import Entry
+        entries = [Entry("hazard/hilo", "gcc -O2", "T000.EXE", "", 0),
+                   Entry("hazard/hilo", "clang -O2", "T001.EXE", "", 0)]
+        tty = ("running hazard/hilo gcc -O2\nhazard/hilo gcc -O2 PASS\n"
+               "running hazard/hilo clang -O2\n1/1 PASS\ncanary PASS\n")
+        with mock.patch("ps1bench.cli.disc.make_disc", return_value=(Path("x.cue"), entries)), \
+                mock.patch("ps1bench.cli.emulator.run_iso",
+                           return_value=RunResult(0, tty, None, None, tty)), \
+                mock.patch("ps1bench.cli.load_tools"), \
+                mock.patch("builtins.print") as printed:
+            self.assertEqual(cli.main(["iso", "hazard/hilo"]), 1)
+        out = "\n".join(str(c.args[0]) for c in printed.call_args_list if c.args)
+        self.assertIn("hazard/hilo clang -O2: no result", out)
+
+
 if __name__ == "__main__":
     unittest.main()

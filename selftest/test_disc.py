@@ -110,6 +110,23 @@ class ImageTest(unittest.TestCase):
         self.assertEqual(system_cnf(),
                          "BOOT=cdrom:\\LAUNCH.EXE;1\r\nTCB=4\r\nEVENT=10\r\nSTACK=801EFF00\r\n")
 
+    def test_iso_xml_directories(self):
+        """The BIOS reads one sector of a directory, about 30 names: tests go
+        in subdirectories of DIR_FILES."""
+        xml = iso_xml(["D0\\T000.EXE", "D0\\T001.EXE", "D1\\T020.EXE", "PROBE.EXE"],
+                      Path("out/ps1bench.bin"))
+        self.assertIn('<dir name="D0" source=', xml)
+        d0 = xml.split('<dir name="D0"')[1].split("</dir>")[0]
+        self.assertIn('name="T000.EXE"', d0)
+        self.assertIn('name="T001.EXE"', d0)
+        self.assertNotIn("T020", d0)
+        self.assertIn('name="T020.EXE"', xml.split('<dir name="D1"')[1].split("</dir>")[0])
+
+    def test_disc_name(self):
+        from ps1bench.disc import DIR_FILES, disc_name
+        self.assertEqual(disc_name(0), "D0\\T000.EXE")
+        self.assertEqual(disc_name(DIR_FILES), "D1\\T020.EXE")
+
     def test_iso_xml_order(self):
         xml = iso_xml(["T000.EXE", "T001.EXE", "PROBE.EXE"], Path("out/ps1bench.bin"))
         names = [line.split('name="')[1].split('"')[0] for line in xml.splitlines()
@@ -151,6 +168,33 @@ class SummaryTest(unittest.TestCase):
     def test_no_total_when_it_never_finished(self):
         s = parse_summary("running hazard/hilo gcc -O2\n")
         self.assertIsNone(s.total)
+
+
+class CheckSummaryTest(unittest.TestCase):
+    entries = [Entry("hazard/hilo", "gcc -O2", "T000.EXE", "", 0),
+               Entry("iso/canary", "gcc -O2", "CANARY.EXE", "canary?\n", 0, "canary"),
+               Entry("iso/probe", "gcc -O2", "PROBE.EXE", "", 0, "probe")]
+    good = ("running hazard/hilo gcc -O2\nhazard/hilo gcc -O2 PASS\n"
+            "running iso/canary gcc -O2\ncanary PASS\nrunning iso/probe gcc -O2\n1/1 PASS\n")
+
+    def test_all_passed(self):
+        from ps1bench.disc import check_summary
+        self.assertEqual(check_summary(self.entries, parse_summary(self.good), 0), [])
+
+    def test_failure_canary_and_exit_code(self):
+        from ps1bench.disc import check_summary
+        tty = self.good.replace("gcc -O2 PASS", "gcc -O2 FAIL line 2").replace(
+            "canary PASS", "canary FAIL").replace("1/1", "0/1")
+        problems = check_summary(self.entries, parse_summary(tty), 1)
+        self.assertIn("hazard/hilo gcc -O2: FAIL line 2", problems)
+        self.assertIn("canary: FAIL (the launcher did not see a wrong output)", problems)
+        self.assertIn("the emulator exited with 1", problems)
+
+    def test_never_finished(self):
+        from ps1bench.disc import check_summary
+        problems = check_summary(self.entries, parse_summary("running hazard/hilo gcc -O2\n"),
+                                 None)
+        self.assertIn("the launcher stopped during hazard/hilo gcc -O2", problems)
 
 
 class RunIsoTest(unittest.TestCase):
