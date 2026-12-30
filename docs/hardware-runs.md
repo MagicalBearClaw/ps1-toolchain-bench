@@ -7,14 +7,19 @@ does. A difference between the two becomes its own ticket.
 ## Checklist
 
 1. `python -I bench.py iso`. It must end with `PASS  N/N in PCSX-Redux,
-   canary PASS`.
+   canary PASS`. The emulator boots the BIOS in `tools.toml`, which is
+   PCSX-Redux's OpenBIOS, not Sony's; `--bios` takes a dump of the
+   console's own BIOS instead. If the console stops at the Sony logo, set
+   `[mkpsxiso] license` to the Psy-Q licence file for its region
+   (`tools.example.toml`) and build again.
 2. Burn `build/iso/image/ps1bench.cue` (with its `.bin`) to a CD-R as
    Mode 2/2352, disc-at-once, at the slowest speed the burner offers. Older
    drives read slow burns best.
-3. Boot it on the console. The launcher shows `running <test> <variant>`
-   on the bottom line while each program runs: if the console hangs, that
-   line names the program.
-4. When the bottom line says `X: hardware probes`, photograph page 1. Each
+3. Boot it on the console. The bottom two lines show `running n/N` and
+   the test and variant while each program runs: if the console hangs,
+   they name the program.
+4. When the bottom lines say `done` and `X: hardware probes`, photograph
+   page 1. Each
    test has one line, with `+` or `-` for each variant; a failure adds the
    first wrong line, `got` and `want`. The second line is the BIOS (its
    date and, on later models, its version string). The canary line must
