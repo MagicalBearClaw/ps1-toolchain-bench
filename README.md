@@ -16,6 +16,7 @@ The `clang` and `gcc-rt` variants need `ninja clang lld builtins llvm-objcopy ll
 2. Run `git submodule update --init` to fetch nugget, pinned to the commit the PCSX-Redux build uses, CoreMark, pinned at v1.02, and PSn00bSDK, pinned at v0.24.
 3. Copy `tools.example.toml` to `tools.toml` and set the paths. `tools.toml` is ignored by git.
 4. Optional: for the Psy-Q tests, set `[psyq]` in `tools.toml` to Sony's Psy-Q SDK and `psyq-obj-parser`. Without it, those tests are skipped.
+5. Optional: for the hardware disc, set `[mkpsxiso]` in `tools.toml`.
 
 ## Usage
 
@@ -31,6 +32,7 @@ python -I bench.py runtime                  # clang vs gas on the runtime's asse
 python -I bench.py zig-build                # the psx Zig package, see "Zig programs"
 python -I bench.py hazards [files]          # look for MIPS I hazards in compiled code
 python -I bench.py abi-gen                   # regenerate abi/o32-calls, see "ABI"
+python -I bench.py iso [tests]              # the hardware disc, see "Hardware disc"
 ```
 
 - `run` prints PASS or FAIL for each test and exits with 1 if any test failed.
@@ -135,6 +137,20 @@ The emulator does not show every MIPS I pipeline hazard. `bench hazards` reads G
 It follows branches. Without arguments it checks LLVM's psx compiler-rt and Zig's `compiler_rt`. Give it an object, archive or ELF to check that. It does not know the GTE's hazards.
 
 `bench run` runs the same check on every build that is ours, so a hazard fails the variant even when the emulator's output happens to be right. It checks the whole ELF of the clang, gcc-rt and gcc-zig variants, and the Zig objects and clang-built `cross` objects of the gcc variant. The rest of a gcc build is not checked: gas pads GCC's code, and nugget's hand-written code is not ours to judge. A test whose hand-written code breaks a rule on purpose names those functions in `hazard_allow`, as whole names with `*` and `?` wildcards.
+
+## Hardware disc
+
+`bench iso` builds a CD image for a real PS1 (a modchipped one: the image has no licence data) and boots it in PCSX-Redux first:
+
+```
+python -I bench.py iso                  # zig/hello and the hazard tier
+python -I bench.py iso hazard/hilo      # any tests
+python -I bench.py iso --no-emulator    # only the image
+```
+
+The image is `build/iso/image/ps1bench.bin` and `.cue`. It boots a launcher (`iso/`), which runs every variant of the tests one after another, compares each output and exit code with what `bench run` expects, and shows the results on the TV. The test programs are the bench's own builds, compiled with `BENCH_DISC` so that `bench_exit` returns to the launcher. A canary with a wrong expected output shows that mismatches are reported, and a second page (X on the pad) shows readings for hazards only the console can answer.
+
+`bench iso` passes when, in PCSX-Redux, every variant passes and the canary is reported. It refuses a test whose program would reach the launcher's memory (0x801C0000) or that prints with a printf conversion the launcher lacks. The run on the console is manual: see [docs/hardware-runs.md](docs/hardware-runs.md).
 
 ## ABI
 

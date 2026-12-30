@@ -1,0 +1,30 @@
+# Hardware runs
+
+The test disc (`python -I bench.py iso`, MIC-40) on a real PS1. PCSX-Redux
+passes the same disc before every run; this file records what the console
+does. A difference between the two becomes its own ticket.
+
+## Checklist
+
+1. `python -I bench.py iso`. It must end with `PASS  N/N in PCSX-Redux,
+   canary PASS`.
+2. Burn `build/iso/image/ps1bench.cue` (with its `.bin`) to a CD-R as
+   Mode 2/2352, disc-at-once, at the slowest speed the burner offers. Older
+   drives read slow burns best.
+3. Boot it on the console. The launcher shows `running <test> <variant>`
+   on the bottom line while each program runs: if the console hangs, that
+   line names the program.
+4. When the bottom line says `X: hardware probes`, photograph page 1. Each
+   test has one line, with `+` or `-` for each variant; a failure adds the
+   first wrong line, `got` and `want`. The second line is the BIOS (its
+   date and, on later models, its version string). The canary line must
+   say `canary: a wrong output shows as FAIL`.
+5. Press X and photograph page 2, the probes. Each reading has psx-spx's
+   answer in brackets.
+6. Note the console model from the label underneath (SCPH-xxxx) and its
+   region.
+
+## Runs
+
+| Date | Console | BIOS | Result | Probes | Notes |
+|---|---|---|---|---|---|
