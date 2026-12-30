@@ -136,6 +136,11 @@ class ImageTest(unittest.TestCase):
         self.assertIn('cue_sheet="ps1bench.cue"', xml)
         self.assertNotIn("<license", xml)
 
+    def test_iso_xml_license(self):
+        xml = iso_xml([], Path("out/ps1bench.bin"), Path("G:/sdk/LICENSEA.DAT"))
+        self.assertIn(f'<license file="{Path("G:/sdk/LICENSEA.DAT")}"/>', xml)
+        self.assertLess(xml.index("<license"), xml.index("<directory_tree"))
+
 
 TTY = """\
 [ 12.3] some emulator log line
@@ -189,6 +194,12 @@ class CheckSummaryTest(unittest.TestCase):
         self.assertIn("hazard/hilo gcc -O2: FAIL line 2", problems)
         self.assertIn("canary: FAIL (the launcher did not see a wrong output)", problems)
         self.assertIn("the emulator exited with 1", problems)
+
+    def test_probe_failure(self):
+        from ps1bench.disc import check_summary
+        tty = self.good.replace("running iso/probe gcc -O2\n",
+                                "running iso/probe gcc -O2\nprobe FAIL load\n")
+        self.assertIn("probe: FAIL load", check_summary(self.entries, parse_summary(tty), 0))
 
     def test_never_finished(self):
         from ps1bench.disc import check_summary

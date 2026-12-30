@@ -180,6 +180,11 @@ class MkpsxisoToolsTest(PsyqToolsTest):
     def test_reads_exe(self):
         self.assertEqual(self.load('[mkpsxiso]\nexe = "G:/m.exe"\n').mkpsxiso, Path("G:/m.exe"))
 
+    def test_reads_license(self):
+        tools = self.load('[mkpsxiso]\nexe = "m.exe"\nlicense = "G:/LICENSEA.DAT"\n')
+        self.assertEqual(tools.mkpsxiso_license, Path("G:/LICENSEA.DAT"))
+        self.assertIsNone(self.load('[mkpsxiso]\nexe = "m.exe"\n').mkpsxiso_license)
+
     test_reads_sdk_and_parser = None
 
 

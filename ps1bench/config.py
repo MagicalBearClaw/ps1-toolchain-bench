@@ -35,6 +35,8 @@ class Tools:
     psyq_parser: Path | None = None
     # mkpsxiso, for bench iso (the hardware disc).
     mkpsxiso: Path | None = None
+    # Sony's licence sectors for the disc (Psy-Q's cdgen/LCNSFILE), if any.
+    mkpsxiso_license: Path | None = None
 
     @property
     def zig_lib(self) -> Path:
@@ -106,6 +108,7 @@ def load_tools(path: Path) -> Tools:
             psyq_sdk=Path(psyq["sdk"]) if psyq.get("sdk") else None,
             psyq_parser=Path(psyq["parser"]) if psyq.get("parser") else None,
             mkpsxiso=Path(mkpsxiso["exe"]) if mkpsxiso.get("exe") else None,
+            mkpsxiso_license=Path(mkpsxiso["license"]) if mkpsxiso.get("license") else None,
         )
     except KeyError as e:
         raise ConfigError(f"{path}: missing key {e}") from None

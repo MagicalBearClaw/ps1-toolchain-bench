@@ -164,9 +164,9 @@ def system_cnf() -> str:
             f"STACK={LAUNCHER_SP:08X}\r\n")
 
 
-def iso_xml(files: list[str], image: Path) -> str:
+def iso_xml(files: list[str], image: Path, license: Path | None = None) -> str:
     """A mkpsxiso project: one data track, SYSTEM.CNF, LAUNCH.EXE, then files,
-    all from image's directory. No licence data: the console is modchipped."""
+    all from image's directory, and Sony's licence sectors if given."""
     root = image.parent.resolve()
     lines, dirs = [], {}
     for path in ["SYSTEM.CNF", "LAUNCH.EXE", *files]:
@@ -182,11 +182,12 @@ def iso_xml(files: list[str], image: Path) -> str:
                   f'source={quoteattr(str(root / d / n))} type="data"/>' for n in names]
         lines.append("            </dir>")
     entries = "\n".join(lines)
+    license_line = (f"\n        <license file={quoteattr(str(license))}/>" if license else "")
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <iso_project image_name={quoteattr(image.name)} cue_sheet={quoteattr(image.with_suffix(".cue").name)}>
     <track type="data">
         <identifiers system="PLAYSTATION" application="PLAYSTATION" volume="PS1BENCH"
-            volume_set="PS1BENCH" publisher="PS1BENCH" data_preparer="MKPSXISO"/>
+            volume_set="PS1BENCH" publisher="PS1BENCH" data_preparer="MKPSXISO"/>{license_line}
         <directory_tree source={quoteattr(str(root))}>
 {entries}
         </directory_tree>
@@ -209,7 +210,8 @@ def make_image(tools: Tools, out: Path, launcher: Path, files: dict[str, Path]) 
         shutil.copyfile(exe, dest)
     image = out / IMAGE
     xml = out / "ps1bench.xml"
-    xml.write_text(iso_xml(list(files), image), encoding="utf-8", newline="\n")
+    xml.write_text(iso_xml(list(files), image, tools.mkpsxiso_license), encoding="utf-8",
+                   newline="\n")
     log = []
     # mkpsxiso writes the image to its working directory unless told where.
     _run([str(tools.mkpsxiso), "-y", "-q", "-o", str(image), "-c", str(out / CUE), str(xml)], log)
@@ -227,6 +229,7 @@ class Summary:
     results: dict[str, str]
     running: list[str]
     probe: list[str]
+    probe_failure: str | None = None
 
 
 _TOTAL = re.compile(r"^(\d+)/(\d+) PASS$")
@@ -239,6 +242,8 @@ def parse_summary(stdout: str) -> Summary:
         line = line.rstrip("\r")
         if line.startswith("running "):
             s.running.append(line[len("running "):])
+        elif line.startswith("probe FAIL "):
+            s.probe_failure = line[len("probe FAIL "):]
         elif line.startswith("probe: "):
             s.probe.append(line[len("probe: "):])
         elif line in ("canary PASS", "canary FAIL"):
@@ -268,6 +273,8 @@ def check_summary(entries: list[Entry], summary: Summary, exit_code: int | None)
         elif e.kind == "canary" and summary.results.get("canary") != "PASS":
             problems.append(f"canary: {summary.results.get('canary', 'no result')} "
                             "(the launcher did not see a wrong output)")
+    if summary.probe_failure:
+        problems.append(f"probe: FAIL {summary.probe_failure}")
     if exit_code != 0:
         problems.append(f"the emulator exited with {exit_code}")
     return problems
