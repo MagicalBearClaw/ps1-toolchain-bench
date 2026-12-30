@@ -249,6 +249,7 @@ int main(void) {
     int page = 0, held = 0;
     for (;;) {
         int x = pad_x();
+        if (x < 0) continue;
         if (x && !held) {
             page ^= 1;
             screen_show(page);
