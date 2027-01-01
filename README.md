@@ -217,6 +217,8 @@ Limits:
 
 ## Baseline
 
+[docs/gte-baseline.md](docs/gte-baseline.md) records the GTE kernels' cycles against GCC (MIC-45), the reference for M5's GTE work.
+
 `baseline/` holds a committed run at `-Os` and `-O2`, made before the M5 optimization work. Each M5 change is measured against it:
 
 ```
