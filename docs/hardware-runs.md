@@ -33,3 +33,4 @@ does. A difference between the two becomes its own ticket.
 
 | Date | Console | BIOS | Result | Probes | Notes |
 |---|---|---|---|---|---|
+| pending | | | | | First run waits for CD-Rs (MIC-40). The disc now also has the GTE suite (MIC-45): `examples/psyqo-gte` (GCC and clang) and `zig/gte`. |

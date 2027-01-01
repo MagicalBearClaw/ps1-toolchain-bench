@@ -95,7 +95,10 @@ class IsoCommandTest(unittest.TestCase):
         hazard = sorted(p.parent.relative_to(cli.ROOT).as_posix()
                         for p in (cli.ROOT / "hazard").glob("*/test.toml"))
         self.assertEqual(sorted(n for n in names if n.startswith("hazard/")), hazard)
-        self.assertEqual(len(names), len(hazard) + 1)
+        # The GTE suite (MIC-45): psyqo's kernels from C++ and from Zig.
+        self.assertIn("examples/psyqo-gte", names)
+        self.assertIn("zig/gte", names)
+        self.assertEqual(len(names), len(hazard) + 3)
 
     def test_iso_reports_missing_pass(self):
         from ps1bench.disc import Entry

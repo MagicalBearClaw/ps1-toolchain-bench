@@ -1,7 +1,7 @@
 # iso/ (the hardware disc, MIC-40)
 
-`python -I bench.py iso` builds a CD image that runs the hazard tier and
-`zig/hello` on a real PS1, with the results on the TV. See
+`python -I bench.py iso` builds a CD image that runs the hazard tier,
+`zig/hello` and the GTE suite (`examples/psyqo-gte`, `zig/gte`) on a real PS1, with the results on the TV. See
 `docs/hardware-runs.md` for the run itself.
 
 | Directory | What it is |
