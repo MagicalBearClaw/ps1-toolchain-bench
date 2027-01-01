@@ -55,6 +55,7 @@ build to compare with; the numbers are for tracking Zig across changes.
 - **Not a GTE finding, but found here:** the Zig fork rebuilt against current
   LLVM fails `zig/c-abi` at ReleaseSafe and ReleaseFast. The Zig callee for an
   11-byte struct loads bytes of an incoming argument slot before the store
-  that spills the register into it. It passed with the 2026-12-19 LLVM. Until
-  it is fixed the harness cannot save a new `baseline/`, since `report --save`
-  refuses a run with a failing test.
+  that spills the register into it. It passed with the 2026-12-19 LLVM.
+  Fixed in MIC-171: the spill of the word that reaches past the 11-byte
+  object told alias analysis it was a 4-byte access to that object, which
+  AA reads as "no alias". `baseline/` was re-saved after the fix.
