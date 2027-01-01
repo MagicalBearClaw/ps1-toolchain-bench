@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ps1bench.build import (EXE_HEADER_SIZE, Clang, Gcc, GccRt, GccZig, Unavailable, c_opt,
-                            check_bin, psyq_dir, psyq_link_args, zig_cmd)
+from ps1bench.build import (CXXFLAGS, EXE_HEADER_SIZE, Clang, Gcc, GccRt, GccZig, Unavailable,
+                            c_opt, check_bin, libstdcxx_dirs, psyq_dir, psyq_link_args, zig_cmd)
 from ps1bench.config import TestSpec, Tools
 from unittest import mock
 
@@ -75,6 +75,66 @@ class CompileCmdTest(unittest.TestCase):
                 self.assertNotIn("-std=gnu89", cmd)
                 self.assertIn(f"-I{Path('inc')}", cmd)
 
+
+
+class CxxCompileTest(unittest.TestCase):
+    """.cpp sources build as nugget builds psyqo: C++20, no exceptions or RTTI,
+    EASTL. clang has no C++ headers of its own for psx and uses GCC's."""
+
+    def gcc_tree(self, d: str, version: str | None = "16.2.0") -> Tools:
+        root = Path(d)
+        (root / "bin").mkdir()
+        if version:
+            (root / "mipsel-none-elf" / "include" / "c++" / version / "mipsel-none-elf").mkdir(
+                parents=True)
+        return Tools(gcc_prefix=str(root / "bin" / "mipsel-none-elf-"), pcsx_exe=Path(),
+                     bios=Path(), clang_bin=Path("bin"))
+
+    def test_cpp_uses_gxx_and_psyqo_flags(self):
+        with tempfile.TemporaryDirectory() as d:
+            tools = self.gcc_tree(d)
+            cmd = Gcc(tools).compile_cmd(Path("t.cpp"), Path("t.o"), "-O2", (), ("-DX",))
+        self.assertTrue(cmd[0].endswith("mipsel-none-elf-g++"))
+        for flag in ("-std=c++20", "-fno-exceptions", "-fno-rtti"):
+            self.assertIn(flag, cmd)
+        self.assertTrue(any(a.startswith("-I") and a.endswith(str(Path("EASTL/include")))
+                            for a in cmd))
+        self.assertTrue(any(a.startswith("-I") and a.endswith(str(Path("EABase/include/Common")))
+                            for a in cmd))
+        self.assertGreater(cmd.index("-DX"), cmd.index("-O2"))
+
+    def test_clang_cpp_uses_gcc_libstdcxx(self):
+        with tempfile.TemporaryDirectory() as d:
+            tools = self.gcc_tree(d)
+            cmd = Clang(tools).compile_cmd(Path("t.cpp"), Path("t.o"), "-O2")
+            dirs = libstdcxx_dirs(tools.gcc_prefix)
+        self.assertTrue(cmd[0].endswith("clang++"))
+        for flag in ("-std=c++20", "-nostdinc++", "-Wno-deprecated-builtins"):
+            self.assertIn(flag, cmd)
+        self.assertEqual(len(dirs), 2)
+        for dir in dirs:
+            self.assertEqual(cmd[cmd.index(str(dir)) - 1], "-isystem")
+
+    def test_libstdcxx_dirs(self):
+        with tempfile.TemporaryDirectory() as d:
+            tools = self.gcc_tree(d)
+            base = Path(d) / "mipsel-none-elf" / "include" / "c++" / "16.2.0"
+            self.assertEqual(libstdcxx_dirs(tools.gcc_prefix), [base, base / "mipsel-none-elf"])
+
+    def test_libstdcxx_missing_is_unavailable(self):
+        with tempfile.TemporaryDirectory() as d:
+            tools = self.gcc_tree(d, version=None)
+            with self.assertRaises(Unavailable):
+                libstdcxx_dirs(tools.gcc_prefix)
+
+    def test_c_gets_no_cxx_flags(self):
+        with tempfile.TemporaryDirectory() as d:
+            tools = self.gcc_tree(d)
+            for tc in (Gcc(tools), Clang(tools)):
+                with self.subTest(tc.name):
+                    cmd = tc.compile_cmd(Path("t.c"), Path("t.o"), "-O2")
+                    self.assertFalse(set(CXXFLAGS) & set(cmd))
+                    self.assertNotIn("-nostdinc++", cmd)
 
 class CrossTest(unittest.TestCase):
     """A cross source is built by the other C compiler, so objects from GCC

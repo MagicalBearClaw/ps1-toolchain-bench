@@ -6,6 +6,8 @@ GCC is the baseline. The `clang` variant uses only the fork's tools: clang, its 
 
 A third variant, `gcc-rt`, links GCC's objects with the fork's compiler-rt builtins instead of libgcc, so any difference from `gcc` comes from the runtime library. `gcc-zig` does the same with the Zig fork's `compiler_rt`.
 
+Tests can also have C++ sources (`.cpp`), built as nugget builds psyqo: `-std=c++20 -fno-exceptions -fno-rtti` with nugget's EASTL. clang has no C++ headers for psx, so it uses GCC's libstdc++ headers. Nothing links a C++ runtime, so a test cannot use static constructors, `new` or exceptions.
+
 Tests can also have Zig sources, built with the [PS1 Zig fork](https://github.com/MagicalBearClaw/zig-ps1). Every variant links the same Zig object with its own C objects and runtime library. `-O0`, `-Os` and `-O2` mean `Debug`, `ReleaseSmall` and `ReleaseFast`. `-Osafe` means `ReleaseSafe`, with the C code at `-O2`. Without `[zig]` in `tools.toml` these tests and the `gcc-zig` variant are skipped.
 
 The `clang` and `gcc-rt` variants need `ninja clang lld builtins llvm-objcopy llvm-psxexe` in the LLVM build directory. Without `[clang]` in `tools.toml`, or without the builtins, they are skipped, and `run` says so.
@@ -53,7 +55,7 @@ A test **fails** when:
 The six tiers are `micro/`, `suites/` (CoreMark, Dhrystone), `examples/` (nugget, PSn00bSDK), `hazard/`, `zig/` and `abi/`. A test is a directory under a tier with a `test.toml`. Every key in it is optional:
 
 ```toml
-sources = ["main.c"]   # default: every .c, .s and .zig file in the directory
+sources = ["main.c"]   # default: every .c, .cpp, .s and .zig file in the directory
 runtime = "nugget"     # nugget crt0 + printf; "none" = the sources define _start
 exit_code = 0          # what the program passes to pcsx_exit()
 timeout = 60           # seconds of emulator wall time
@@ -200,7 +202,7 @@ Limits:
   - bss is the NOBITS sections.
 
   The 2048-byte PS-X EXE header and nugget's `PADD` padding at the end of `.data` are not counted.
-- **Code.** For each variant, GNU objdump lists the test's own C functions as they were linked, each cut to its symbol's size. The runtime libraries, assembly and Zig sources are not counted. The report gives, for GCC and clang:
+- **Code.** For each variant, GNU objdump lists the test's own C and C++ functions as they were linked, each cut to its symbol's size. The runtime libraries, assembly and Zig sources are not counted. The report gives, for GCC and clang:
   - instructions and NOPs;
   - filled delay slots: the share of branch and jump delay slots that hold something other than a NOP;
   - load NOPs: NOPs right after a load, `mfc0`, `mfc2` or `cfc2`;
