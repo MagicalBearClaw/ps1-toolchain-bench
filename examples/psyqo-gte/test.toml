@@ -1,0 +1,8 @@
+# psyqo's GTE kernels (third_party/nugget/psyqo, unmodified): rotate,
+# translate, project, nclip and avsz, through psyqo's register accessors.
+# expected.txt is what host_model.c prints: the same kernels on a model of
+# the GTE written from psx-spx. The batch runs IN_PASSES (16384) times, so
+# the kernels are most of the cycle count: printing the results costs about
+# 8.7M cycles, a pass about 700. This is the M5 baseline (docs/gte-baseline.md).
+sources = ["main.cpp"]
+toolchains = ["gcc", "clang"]

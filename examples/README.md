@@ -12,6 +12,7 @@ The expected values do not come from GCC's output. Each was worked out independe
 | `nugget-gpdplayer` | nugget `gpdplayer` | play the GPUDUMP test stream | `mktest.py`: 60 frames, GPU version 2, and the uploaded pattern read back from VRAM |
 | `psn00b-lzp` | PSn00bSDK `lzp`, libc `malloc` and `string` | compress and decompress two assets | sizes from a native build of the same `lzp`; zlib's CRC-32 |
 | `psn00b-gte` | PSn00bSDK `psxgte` (C, asm, inline GTE macros) | 32 rotations: `RotMatrix`, `MulMatrix`, `ApplyMatrixLV`, RTPS of a cube | `host_model.c`: the same computation on a native model of the GTE written from psx-spx |
+| `psyqo-gte` | nugget's psyqo `gte-kernels.hh` and `gte-registers.hh` (C++, unmodified) | rotate (`rtv0`, lm=1, saturating), translate (`rtv0tr`), project (`rtps`, a clipped `rtps`, `rtpt`), `nclip`, `avsz3`, `avsz4`, 16384 times: every result register and FLAG | `host_model.c`: the same kernels on a native model of the GTE written from psx-spx. The cycle baseline for M5, see [docs/gte-baseline.md](../docs/gte-baseline.md) |
 
 Two more tests run nugget's own demos exactly as shipped (`demo.c`), as a rendering check. They never exit: the harness stops each one with `frames` and compares the displayed picture between GCC and clang.
 
