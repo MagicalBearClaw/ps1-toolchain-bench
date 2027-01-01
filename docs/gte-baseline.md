@@ -21,7 +21,7 @@ read back, 16384 times.
 
 The totals include about 8.74M cycles of printing the results, the same for
 both compilers. Cycles per pass come from runs at 256 and 2560 passes, and
-predict the 16384-pass totals exactly. Instructions and NOPs count the test's
+predict the 16384-pass totals to within 2 cycles. Instructions and NOPs count the test's
 own functions.
 
 clang is at parity with GCC at -O2 and faster at -Os, where GCC keeps the
