@@ -285,11 +285,16 @@ def _toolchains(tools: Tools) -> dict:
             "clang": Clang(tools)}
 
 
+def printf_sources(specs: list[TestSpec]) -> list[Path]:
+    """The tests' C and C++ sources, whose printf formats the launcher must know."""
+    return [src for spec in specs for src in spec.sources if src.suffix in (".c", ".cpp")]
+
+
 def make_disc(tools: Tools, specs: list[TestSpec], out: Path) -> tuple[Path, list[Entry]]:
     """Build every variant of the tests for the disc, then the canary, the
     probe and the launcher, and the image. Returns the .cue and the entries
     in disc order. A toolchain that tools.toml can't provide is skipped."""
-    sources = [src for spec in specs for src in spec.sources if src.suffix == ".c"]
+    sources = printf_sources(specs)
     sources += sorted((ISO / "probe").glob("*.c")) + sorted((ISO / "canary").glob("*.c"))
     unknown = unknown_conversions(sources)
     if unknown:

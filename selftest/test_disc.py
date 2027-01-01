@@ -4,10 +4,10 @@ import unittest
 from pathlib import Path
 
 from ps1bench.disc import (LAUNCHER_BASE, DiscError, Entry, check_fits, iso_xml, manifest_c,
-                           parse_summary, system_cnf, unknown_conversions)
+                           parse_summary, printf_sources, system_cnf, unknown_conversions)
 from ps1bench.emulator import run_iso
 from ps1bench.elfinfo import memory_end
-from ps1bench.config import ROOT, Tools
+from ps1bench.config import ROOT, TestSpec, Tools
 from unittest import mock
 
 
@@ -227,3 +227,15 @@ class RunIsoTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PrintfSourcesTest(unittest.TestCase):
+    def test_c_and_cpp_sources_are_checked(self):
+        spec = TestSpec(name="t", dir=Path("t"), runtime="nugget", exit_code=0, timeout=1,
+                        thresholds={}, sources=[Path("t/a.c"), Path("t/b.cpp"), Path("t/c.s"),
+                                                Path("t/d.zig")])
+        found = printf_sources([spec])
+        self.assertIn(Path("t/a.c"), found)
+        self.assertIn(Path("t/b.cpp"), found)
+        self.assertNotIn(Path("t/c.s"), found)
+        self.assertNotIn(Path("t/d.zig"), found)

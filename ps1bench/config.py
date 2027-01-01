@@ -175,7 +175,7 @@ def load_test(test_dir: Path) -> TestSpec:
     if "sources" in t:
         sources = [test_dir / s for s in t["sources"]]
     else:
-        sources = sorted(p for p in test_dir.iterdir() if p.suffix in (".c", ".s", ".zig"))
+        sources = sorted(p for p in test_dir.iterdir() if p.suffix in (".c", ".cpp", ".s", ".zig"))
     if not sources:
         raise ConfigError(f"{spec_file}: no sources")
 

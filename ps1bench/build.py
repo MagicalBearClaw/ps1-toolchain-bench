@@ -31,6 +31,14 @@ GCC_CFLAGS = ["-ffunction-sections", "-fdata-sections", "-mno-gpopt", "-fomit-fr
 # clang never fuses volatile loads, so it needs no option for that.
 CLANG_CFLAGS = ["-ffunction-sections", "-fdata-sections", "-fno-builtin", "-fno-strict-aliasing",
                 "-Wno-attributes", "-g"]
+# C++ sources, after the C options: nugget's psyqo.mk and common.mk
+# (CXXFLAGS and psyqo's include directories).
+CXXFLAGS = ["-std=c++20", "-fno-exceptions", "-fno-rtti"]
+CXX_INCLUDE = [f"-I{NUGGET / 'third_party' / 'EASTL' / 'include'}",
+               f"-I{NUGGET / 'third_party' / 'EABase' / 'include' / 'Common'}"]
+# clang has no C++ headers for psx, so it uses GCC's libstdc++ (libstdcxx_dirs).
+# EASTL's type traits use builtins clang calls deprecated.
+CLANG_CXXFLAGS = ["-nostdinc++", "-Wno-deprecated-builtins"]
 # Zig's equivalents of the harness's -O levels. The psx target's defaults cover
 # the rest. -fstrip: the debug information is not used.
 ZIG_TARGET = ["-target", "mipsel-psx"]
@@ -52,6 +60,19 @@ class BuildError(Exception):
 
 class Unavailable(Exception):
     """The toolchain cannot build this variant yet; the variant is skipped."""
+
+
+def libstdcxx_dirs(gcc_prefix: str) -> list[Path]:
+    """GCC's libstdc++ header directories, as g++ searches them: <target>/include/c++/<ver>
+    next to GCC's bin directory, and its <target> subdirectory. The prefix names the
+    target: <bin>/mipsel-none-elf-."""
+    prefix = Path(gcc_prefix)
+    target = prefix.name.rstrip("-")
+    versions = sorted((prefix.parent.parent / target / "include" / "c++").glob("*"))
+    if not versions:
+        raise Unavailable(f"no libstdc++ headers for {target} next to {prefix.parent}")
+    base = versions[-1]
+    return [base, base / target]
 
 
 def _run(cmd: list[str], log: list[str], env: dict[str, str] | None = None) -> None:
@@ -229,7 +250,7 @@ class Toolchain:
                                     spec.cflags if own else (), defines), log)
                 if cc.name == "clang" and self.name != "clang":
                     clang_objects.append(obj)
-            if src.suffix == ".c" and src in spec.sources:
+            if src.suffix in (".c", ".cpp") and src in spec.sources:
                 c_objects.append(obj)
             objs.append(str(obj))
 
@@ -284,8 +305,11 @@ class Gcc(Toolchain):
             # the linker does not warn about mixing float ABIs.
             return [cc, *ARCHFLAGS, "-msoft-float", f"-I{RUNTIME}", f"-I{NUGGET}", *own_inc, "-g",
                     *defines, "-c", "-o", str(obj), str(src)]
-        return [cc, *ARCHFLAGS, *GCC_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *own_inc, *cflags,
-                *defines, "-c", "-o", str(obj), str(src)]
+        cxx = []
+        if src.suffix == ".cpp":
+            cc, cxx = self.prefix + "g++", [*CXXFLAGS, *CXX_INCLUDE]
+        return [cc, *ARCHFLAGS, *GCC_CFLAGS, *cxx, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *own_inc,
+                *cflags, *defines, "-c", "-o", str(obj), str(src)]
 
     def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str,
                  libs: list[str] = ()) -> list[str]:
@@ -360,7 +384,12 @@ class Clang(Toolchain):
         if src.suffix == ".s":
             return [*cc, f"-I{RUNTIME}", f"-I{NUGGET}", *own_inc, "-g", *defines, "-c", "-o",
                     str(obj), str(src)]
-        return [*cc, *CLANG_CFLAGS, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *own_inc, *cflags,
+        cxx = []
+        if src.suffix == ".cpp":
+            cc = [self._tool("clang++"), *CLANG_TARGET]
+            stdlib = [a for d in libstdcxx_dirs(self.tools.gcc_prefix) for a in ("-isystem", str(d))]
+            cxx = [*CXXFLAGS, *CLANG_CXXFLAGS, *stdlib, *CXX_INCLUDE]
+        return [*cc, *CLANG_CFLAGS, *cxx, opt, f"-I{NUGGET}", f"-I{INCLUDE}", *own_inc, *cflags,
                 *defines, "-c", "-o", str(obj), str(src)]
 
     def link_cmd(self, objs: list[str], elf: Path, scripts: list[Path], opt: str,

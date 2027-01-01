@@ -249,3 +249,14 @@ class FramesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DefaultSourcesTest(unittest.TestCase):
+    def test_default_sources_include_cpp(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "ROOT", Path(d)):
+            test = Path(d) / "examples" / "t"
+            test.mkdir(parents=True)
+            for name in ("main.cpp", "a.c", "notes.txt"):
+                (test / name).write_text("")
+            (test / "test.toml").write_text("")
+            self.assertEqual([p.name for p in load_test(test).sources], ["a.c", "main.cpp"])
