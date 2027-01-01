@@ -1,0 +1,5 @@
+# psyqo's GTE kernels ported to Zig (MIC-45): examples/psyqo-gte's inputs and
+# output, so expected.txt is a copy of that test's. Only Zig's compiler_rt has
+# all the functions Zig code needs, such as memcpy.
+toolchains = ["gcc-zig"]
+opts = ["O0", "Osafe", "Os", "O2"]
