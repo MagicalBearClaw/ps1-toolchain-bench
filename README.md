@@ -97,6 +97,8 @@ The `zig/` tests run in all four Zig modes. They can import `include/bench.zig` 
 
 `zig/atomics` checks `std.atomic.Value` and the atomic builtins, including against an interrupt handler.
 
+`zig/gte` runs psyqo's GTE kernels ported to Zig, with the inputs and `expected.txt` of `examples/psyqo-gte`. It needs a Zig fork built against the LLVM fork from 2026-12-20 on, which has `ctc2` and `cfc2`.
+
 ### Output formats
 
 Every test runs its ELF. `formats` adds others, for each variant and `-O` level:
@@ -145,7 +147,7 @@ It follows branches. Without arguments it checks LLVM's psx compiler-rt and Zig'
 `bench iso` builds a CD image for a real PS1 (a modchipped one: the image has no licence data) and boots it in PCSX-Redux first:
 
 ```
-python -I bench.py iso                  # zig/hello and the hazard tier
+python -I bench.py iso                  # zig/hello, the hazard tier and the GTE suite
 python -I bench.py iso hazard/hilo      # any tests
 python -I bench.py iso --no-emulator    # only the image
 ```
