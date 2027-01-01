@@ -23,7 +23,7 @@ NOT_USED = "not used by this test"
 SCANNED_WHOLE = ("clang", "gcc-rt", "gcc-zig")
 BASELINE = ROOT / "baseline"
 # What the hardware disc runs when bench iso is given no tests (MIC-40).
-ISO_TESTS = ("zig/hello", "hazard")
+ISO_TESTS = ("zig/hello", "hazard", "examples/psyqo-gte", "zig/gte")
 
 
 def _run_formats(built: Build, spec, tools, out: Path) -> list[FormatRun]:
